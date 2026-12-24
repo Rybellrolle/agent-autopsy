@@ -4,6 +4,15 @@ dist/
 *.tgz
 agent-autopsy-report.html
 /report-*.html
+/weekly.html
+/report.json
+/report-*.json
+/demo.html
 /mixed-v021.html
 *.jsonl
 .tmp/
+
+# Local environment
+.env
+.env.*
+!.env.example
