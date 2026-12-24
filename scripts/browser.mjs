@@ -1,6 +1,6 @@
 import {demoLogs} from '../dist/demo.js'
 import {codexLog as sampleLog} from './codexFixture.mjs'
-import {execFileSync} from 'node:child_process'
+import {execFileSync,spawn} from 'node:child_process'
 import {mkdtempSync,writeFileSync,readFileSync,rmSync} from 'node:fs'
 import {tmpdir} from 'node:os'
 import {join,dirname,resolve,basename} from 'node:path'
@@ -23,7 +23,13 @@ execFileSync(process.execPath,['dist/cli.js','--source','codex','--path',codexLo
 function checks(synthetic,antigravity){
   const el=id=>document.getElementById(id)
   const check=(ok,msg)=>{if(!ok)throw Error(msg)}
-  const wait=()=>new Promise(resolve=>setTimeout(resolve,50))
+  async function waitFor(ready,label){
+    const deadline=performance.now()+5000
+    while(!ready()){
+      if(performance.now()>=deadline)throw Error('Timed out waiting for '+label)
+      await new Promise(resolve=>setTimeout(resolve,16))
+    }
+  }
   async function run(){
     const sources=JSON.parse(el('data').textContent).sources
     if(sources.length===1&&sources[0]==='codex'){
@@ -237,11 +243,11 @@ function checks(synthetic,antigravity){
     card().querySelector('textarea').value='custom prompt'
     card().querySelector('textarea').dispatchEvent(new Event('input'))
     card().querySelector('.copyPrompt').click()
-    await wait()
+    await waitFor(()=>!card().querySelector('.copyPrompt').disabled,'clipboard write')
     check(writes[0]==='custom prompt','editable prompt')
     navigator.clipboard.writeText=async()=>{throw Error('denied')}
     card().querySelector('.copyPrompt').click()
-    await wait()
+    await waitFor(()=>card().querySelector('.how').open,'manual copy fallback')
     check(card().querySelector('.how').open && card().querySelector('textarea').selectionEnd===13,'manual copy fallback')
     check(document.documentElement.scrollWidth<=innerWidth,'beginner overflow')
     el('inspect').querySelector('details:last-child').open=true
@@ -261,11 +267,11 @@ function checks(synthetic,antigravity){
     const change=i=>{session.selectedIndex=i;session.dispatchEvent(new Event('change'))}
     const messages=()=>el('conversation').lastChild.shadowRoot.textContent
     el('showMessages').click()
-    await wait()
+    await waitFor(()=>messages().includes('Review the example'),'first prompt')
     check(messages().includes('Review the example'),'first prompt')
     change(1)
     check(!messages(),'clear stale prompt')
-    await wait()
+    await waitFor(()=>messages().includes('sample build'),'second prompt')
     check(messages().includes('sample build'),'second prompt')
     check(el('stats').firstChild===stats,'global redraw')
     const more=document.querySelector('#plan .moreExamples')
@@ -284,12 +290,13 @@ function checks(synthetic,antigravity){
     check(details.length>1 && !details[1].querySelector('.evidence'),'lazy')
     details[0].open=false
     details[1].open=true
-    await wait()
+    await waitFor(()=>details[1].querySelector('.evidence'),'expanded evidence')
     check(details[1].querySelector('.evidence'),'expanded')
     el('coverage').open=true
     const nav=el('nav').firstChild.textContent.split('·').pop()
     el('language').click()
-    await wait()
+    await waitFor(()=>document.querySelectorAll('#findings details')[1]?.querySelector('.evidence') &&
+      messages().includes('Review the example'),'localized evidence and selection')
     const after=document.querySelectorAll('#findings details')
     check(el('coverage').textContent.includes('工具返回匹配'),'localized matching summary')
     check(document.documentElement.lang==='zh-CN' && el('coverage').open && !after[0].open && after[1].open && after[1].querySelector('.evidence'),'restore')
@@ -357,16 +364,59 @@ const mixed=offline.replace(/(<script type="application\/json" id="data">)(.*?)(
 }).replace('</body>','<script>('+checks.toString()+')('+JSON.stringify(synthetic)+','+JSON.stringify(demoLogs()[0].join('\n'))+')</script></body>')
 assert.doesNotMatch(offline,/Fictional question|Fictional answer|HIDDEN-/)
 const single=offline.replace('</body>','<script>('+checks.toString()+')('+JSON.stringify(synthetic)+')</script></body>')
+// Virtual time can expire before File.text() completes. Use a private DevTools
+// pipe to receive the iframe result in real time, with the same 30s process limit.
+async function runBrowser(width){
+  const chrome=spawn(browser,['--headless','--no-first-run','--disable-background-networking','--disable-extensions',
+    '--user-data-dir='+join(dir,'profile'),'--window-size='+width+',900','--force-device-scale-factor=1',
+    '--remote-debugging-pipe','about:blank'],{timeout:30000,windowsHide:true,stdio:['ignore','ignore','ignore','pipe','pipe']})
+  const input=chrome.stdio[3],output=chrome.stdio[4]
+  const closed=new Promise((resolve,reject)=>{
+    chrome.once('error',reject)
+    chrome.once('close',resolve)
+  })
+  // Chrome frames each UTF-8 protocol message with a trailing NUL.
+  const result=new Promise((resolve,reject)=>{
+    const send=(id,method,params,sessionId)=>input.write(JSON.stringify({id,method,params,sessionId})+'\0')
+    let session,buffer=''
+    input.on('error',reject)
+    output.on('error',reject)
+    output.setEncoding('utf8').on('data',chunk=>{
+      const frames=(buffer+chunk).split('\0')
+      buffer=frames.pop()
+      try{
+        for(const frame of frames){
+          const msg=JSON.parse(frame)
+          if(msg.error)throw Error(msg.error.message)
+          if(msg.id===1)send(2,'Target.attachToTarget',{targetId:msg.result.targetId,flatten:true})
+          if(msg.id===2){
+            session=msg.result.sessionId
+            send(3,'Runtime.enable',{},session)
+          }
+          if(msg.id===3)send(4,'Runtime.addBinding',{name:'reportFixtureResult'},session)
+          if(msg.id===4)send(5,'Page.navigate',{url:pathToFileURL(file).href},session)
+          if(msg.id===5&&msg.result.errorText)throw Error(msg.result.errorText)
+          if(msg.sessionId===session&&msg.method==='Runtime.bindingCalled'&&msg.params.name==='reportFixtureResult')
+            resolve(msg.params.payload)
+        }
+      }catch(error){reject(error)}
+    })
+    send(1,'Target.createTarget',{url:'about:blank'})
+  })
+  try{
+    return await Promise.race([result,closed.then(code=>{throw Error('Chrome exited before reporting a result (exit '+code+')')})])
+  }finally{
+    if(input.writable)input.write(JSON.stringify({id:6,method:'Browser.close'})+'\0')
+    await closed
+  }
+}
 for(const fixture of [demo,mixed,single]){
   const child=join(dir,'fixture.html')
   writeFileSync(child,fixture)
   for(const width of [1320,360]){
-    writeFileSync(file,'<!doctype html><body><script>onmessage=e=>{if(e.source===frames[0])document.body.textContent=e.data}</script><iframe width="'+width+'" height="900" src="fixture.html"></iframe></body>')
-    const html=execFileSync(browser,['--headless','--no-first-run','--disable-background-networking','--disable-extensions',
-      '--user-data-dir='+join(dir,'profile'),'--window-size='+width+',900','--force-device-scale-factor=1',
-      '--virtual-time-budget=60000','--dump-dom',pathToFileURL(file).href],{encoding:'utf8',timeout:30000,windowsHide:true,stdio:['ignore','pipe','pipe']})
-    const result=html.match(/<body>([^<]+)/)?.[1]
-    console.log(fixture===demo?'Antigravity':fixture===mixed?'Mixed':'Codex',result??[html.length,html.slice(-180)])
+    writeFileSync(file,'<!doctype html><body><script>onmessage=e=>{if(e.source===frames[0])reportFixtureResult(e.data)}</script><iframe width="'+width+'" height="900" src="fixture.html"></iframe></body>')
+    const result=await runBrowser(width)
+    console.log(fixture===demo?'Antigravity':fixture===mixed?'Mixed':'Codex',result)
     assert.equal(result,'PASS '+width)
   }
 }
