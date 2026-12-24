@@ -1632,7 +1632,20 @@ button,select{padding:9px}
         duplicate: t2("Reading unchanged text again may add little information.", "内容没变时，再读一遍可能得不到新信息。"),
         review: t2("These records alone cannot establish a repeat read.", "只看这些记录，还分不清是不是重复读取。")
       };
-      return { title, clue, why: reasons[kind], action, prompt, steps };
+      const where = ["drop", "mediumGap", "idle", "check"].includes(kind) ? t2(
+        "Paste in the original conversation. Open a new conversation once you have the handoff summary.",
+        "回到原对话发送，拿到交接摘要后再开新对话继续。"
+      ) : kind === "startup" ? t2(
+        "Paste in a new conversation to avoid clutter from earlier tasks.",
+        "新开一个对话发送，避免原任务上下文干扰。"
+      ) : kind === "output" ? t2(
+        "Include this the next time you ask AI to search files or logs (works in new or existing conversations).",
+        "下次让 AI 查文件或日志时附上（新旧对话都能用）。"
+      ) : t2(
+        "Paste in the original conversation where this content is available.",
+        "回到原对话发送（相关内容就在那段对话里）。"
+      );
+      return { title, clue, why: reasons[kind], action, prompt, steps, where };
     }
     if (["drop", "check", "idle", "mediumGap"].includes(kind)) {
       const clues = [];
@@ -1773,6 +1786,10 @@ button,select{padding:9px}
       const title = node("h2", ui.expert ? t("Suggested rules", "建议规则") : t("AI review prompt", "给 AI 的审阅提示词"));
       title.id = "rulesTitle";
       dialog.replaceChildren(title, note, text, copy, save, close);
+      if (!ui.expert) title.after(node("small", t(
+        "Paste this into a new conversation in the same project.",
+        "在同一项目中新开一个对话，粘贴并发送。"
+      ), "promptWhere"));
       dialog.showModal();
     };
     top.append(node("h2", ui.expert ? t("Recommended actions", "诊断结论与优化建议") : t("What to do first", "我现在应该做什么？")), choice, jump, generate);
@@ -1837,7 +1854,7 @@ button,select{padding:9px}
           "先请 AI 审阅，不要直接贴进项目规则文件（如 AGENTS.md）。"
         )), rule, save);
       }
-      card.append(copy, how);
+      card.append(copy, node("small", help.where, "promptWhere"), how);
       const rest = node("details", "", "moreExamples");
       const n = item.examples.length - 1;
       rest.append(node("summary", t("Show " + n + " more " + (n === 1 ? "example" : "examples"), "其余 " + n + " 个代表案例")));

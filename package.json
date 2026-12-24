@@ -14,6 +14,9 @@
     "dist",
     "docs/demo.html",
     "docs/demo.png",
+    "docs/diagnostics.md",
+    "docs/diagnostics.zh-CN.md",
+    "CHANGELOG.md",
     "README.zh-CN.md"
   ],
   "scripts": {
