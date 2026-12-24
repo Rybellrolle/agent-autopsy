@@ -149,6 +149,14 @@ function checks(synthetic,antigravity){
     check(el('stats').textContent.includes('2,000 tokens') && el('stats').textContent.includes('12 measured requests'),'reuse thresholds')
     const review=el('rules').querySelector('pre').textContent
     const destination=el('rules').querySelector('.promptWhere').textContent
+    for(const hint of document.querySelectorAll('.actions .promptWhere, #rules .promptWhere')){
+      const style=getComputedStyle(hint)
+      check(style.color==='rgb(83, 105, 109)' && style.fontWeight==='400' && style.marginTop==='6px' &&
+        style.marginBottom===(hint.closest('#rules')?'10px':'0px'),'neutral paste guidance')
+    }
+    const section=getComputedStyle(card().querySelector('b'))
+    check(section.fontSize==='13px' && section.color==='rgb(9, 107, 93)' &&
+      getComputedStyle(card().querySelector('.issueTitle')).marginBottom==='8px','beginner heading hierarchy')
     check(destination.includes('new conversation in the same project') && !review.includes(destination),'review destination outside prompt')
     check(card().querySelector('.copyPrompt + .promptWhere').textContent.includes('handoff summary'),'original conversation guidance')
     check([...document.querySelectorAll('#plan .promptWhere')].some(x=>x.textContent.includes('new or existing conversations')),'long output guidance')

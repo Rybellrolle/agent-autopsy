@@ -4,7 +4,7 @@ body{margin:0;background:#f3f6f6;color:#152e32;font:14px/1.55 system-ui,sans-ser
 .wrap{max-width:1240px;margin:auto;padding:0 4%}
 .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 header{background:white;border-bottom:1px solid #dee6e6;padding:17px 0}
-b{font-size:18px;letter-spacing:-.7px}
+header b{font-size:18px;letter-spacing:-.7px}
 button,select{background:white;color:inherit;font:600 13px system-ui;border:1px solid #ccdada;border-radius:9px;padding:9px 14px;cursor:pointer;max-width:100%}
 button:hover,select:hover{border-color:#158069;background:#e4f6f1;color:#073a35}
 button:disabled{opacity:.45;cursor:default}
@@ -91,10 +91,13 @@ button.usageRow{border:none;border-radius:0;border-top:1px solid #eef2f2}
 .actions{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:12px;margin:16px 0 12px}
 .actions article{padding:16px;background:#f5f8f8;border-radius:12px;display:flex;flex-direction:column;align-items:flex-start}
 .actions h3{margin:6px 0 3px;font-size:17px}
-.actions h3.issueTitle{font-size:20px;line-height:1.35}
+.actions h3.issueTitle{font-size:20px;line-height:1.35;margin-bottom:8px}
+.actions b{font-size:13px;letter-spacing:0;color:#096b5d}
 .actions small{font-weight:650;font-size:12px}
 .priority0 small{color:#a23c0c}
 .priority1 small{color:#5140ae}
+.promptWhere,.actions .promptWhere{color:#53696d;font-weight:400;margin:6px 0 0}
+#rules .promptWhere{margin:6px 0 10px}
 .actions p{margin:7px 0 14px}
 .actions details{width:100%;margin-bottom:12px;font-size:13px}
 .actions .example{width:100%}
@@ -110,7 +113,7 @@ button.usageRow{border:none;border-radius:0;border-top:1px solid #eef2f2}
 .actions dd+dt,#inspect dd+dt{margin-top:10px}
 @media(max-width:680px){.plain{display:block}.plain dd+dt{margin-top:10px}}
 .actions button{margin-top:auto;padding:6px 10px}
-.actions .nextStep{font-size:14px;color:#152e32}
+.actions p.nextStep{font-size:14px;color:#152e32;margin:2px 0 10px}
 .actions .clue{color:#476268;font-size:13px}
 .actions .how{margin:12px 0;padding-bottom:12px;border-bottom:1px solid #d8e4e2}
 .how textarea{display:block;width:100%;resize:vertical;margin:10px 0;padding:9px;font:inherit;color:inherit;border:1px solid #a9c9c5;border-radius:8px}
