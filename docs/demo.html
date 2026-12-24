@@ -1,0 +1,2661 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>Agent Autopsy</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f3f6f6;color:#152e32;font:14px/1.55 system-ui,sans-serif;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.wrap{max-width:1240px;margin:auto;padding:0 4%}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+header{background:white;border-bottom:1px solid #dee6e6;padding:17px 0}
+b{font-size:18px;letter-spacing:-.7px}
+button,select{background:white;color:inherit;font:600 13px system-ui;border:1px solid #ccdada;border-radius:9px;padding:9px 14px;cursor:pointer;max-width:100%}
+button:hover,select:hover{border-color:#158069;background:#e4f6f1;color:#073a35}
+button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid #6053d5;outline-offset:2px}
+.active{background:#14393c;color:white;border-color:#14393c}
+#mode{margin-left:auto}
+h1,h2,h3,p{margin:0}
+h1{font-size:clamp(28px,4vw,39px);letter-spacing:-1.5px;margin-top:26px}
+h2{font-size:20px;letter-spacing:-.55px;margin-right:auto}
+small,#period,footer,#legend,p,#stats,#coverage,label{color:#53696d;font-size:13px}
+small{display:block}
+#period,footer{white-space:pre-wrap}
+section,dialog{background:white;border:1px solid #dce6e6;padding:23px;border-radius:18px;box-shadow:0 3px 8px #183f4004;min-width:0}
+#stats{display:grid;grid-template-columns:repeat(4,1fr);padding:21px 0;margin-top:20px}
+#stats div{padding:0 24px;border-left:1px solid #e1e9ea}
+#stats div:first-child{border:none}
+strong{display:block;color:#122d31;font-size:clamp(24px,3vw,33px);line-height:1.5;letter-spacing:-1px}
+#stats div:last-child strong{color:#007e69}
+#coverage{margin:12px 4px}
+#coverage>summary small{margin-top:3px;font-weight:400}
+#coverage[open]>summary small span{display:none}
+#sourceFilter:not(:empty){margin-top:14px;gap:6px}
+#plan label{cursor:pointer;gap:5px}
+#planScope{margin:0;accent-color:#096b5d}
+.quiet{padding:5px 7px;background:transparent;color:#096b5d;border-color:transparent}
+#plan{margin-bottom:16px}
+.usageRows{border-block:1px solid #dce6e6}
+#question{margin:14px 0;scroll-margin-top:12px}
+#question h3{margin:20px 0 4px}
+.traceStats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;background:#f3f8f7;border-radius:12px;padding:16px;margin:16px 0}
+.traceStats strong{font-size:clamp(18px,2.3vw,28px)}
+.traceNotes{border-left:3px solid #12846c;padding-left:12px;margin-bottom:10px;line-height:1.8}
+.traceNotes button{display:block;border:0;padding:5px 0;color:#086354;text-align:left;white-space:normal;overflow-wrap:anywhere}
+.traceNotes button:after{content:' ↓'}
+.traceRow:focus-within{background:#f3f8f7}
+.traceList{margin-top:14px;max-height:65vh;overflow:auto}
+.traceRow{display:grid;grid-template-columns:112px minmax(0,1fr) minmax(0,1fr);gap:15px;padding:14px 6px;border-top:1px solid #dce6e6;align-items:start}
+.traceRow button[aria-current]{color:white;background:#14393c}
+.traceInfo .usageBar{margin-bottom:5px}
+.traceEvents button{margin:5px 6px 0 0;padding:4px 8px;color:#82421b;background:#fff6ed;border-color:#eed5c2}
+.failedResult{color:#ac3327}
+@media(max-width:760px){
+  .traceStats{grid-template-columns:repeat(2,minmax(0,1fr));padding:12px}
+  .traceRow{grid-template-columns:1fr;gap:7px}
+  .traceRow>button{justify-self:start}
+}
+.usageRow{display:grid;grid-template-columns:1.5fr minmax(120px,2fr) repeat(3,1fr);gap:12px;align-items:center;width:100%;padding:10px 8px;text-align:right;font-size:13px;font-variant-numeric:tabular-nums}
+.usageRow>:first-child{text-align:left;overflow-wrap:anywhere;min-width:0}
+.usageHead{color:#52686b;background:#f5f8f8}
+button.usageRow{border:none;border-radius:0;border-top:1px solid #eef2f2}
+.usageRow small{grid-column:1/-1;text-align:left;font-weight:400}
+.usageBar{display:block;position:relative;background:#eff5f4;border-radius:5px;overflow:hidden;padding:4px 8px}
+.usageBar i{position:absolute;inset:0 auto 0 0;background:#a4e0ce}
+.dailyBars{display:flex;align-items:stretch;height:100px;gap:3px;margin:12px 0 0;border-bottom:1px solid #aabfbc}
+.dailyBars>*{flex:1;min-width:0;display:flex;justify-content:center;align-items:end;color:#53696d;overflow:hidden}
+.dailyBars .dayBar{padding:0;border:none;border-radius:0;background:transparent}
+.dailyBars i{width:100%;max-width:44px;background:#a4d5ca;border-radius:4px 4px 0 0}
+.dayBar[aria-pressed=true] i{background:#127463}
+.dayBar:hover i,.dayBar:focus-visible i{background:#6454d8}
+.dailyBars+.usageFoot{justify-content:space-between;margin:4px 0 14px}
+.dailyBars+.usageFoot small{width:auto;margin:0}
+.usageBar span{position:relative;color:#103832}
+.compactLabel{display:none}
+.usageFoot{margin-top:12px}
+.usageFoot small{margin-right:auto}
+.origins{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.origins button{text-align:left;padding:14px}
+.origins strong{font-size:20px;letter-spacing:0;margin:3px 0}
+.origins button[aria-pressed=true]{background:#e7f7f2;box-shadow:inset 0 0 0 1px #127463;border-color:#127463;color:#075e50}
+@media(max-width:700px){
+  .origins{grid-template-columns:1fr;gap:6px}
+  .origins button{display:grid;grid-template-columns:1fr auto;align-items:center;padding:8px 12px}
+  .origins strong{font-size:15px;margin:0}
+  .origins small{grid-column:1/-1}
+}
+@media(max-width:700px){
+  #usage h2,.usageFoot small{width:100%}
+  .usageRow{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;font-size:12px;text-align:left;padding:10px 2px}
+  .usageHead{display:none}
+  .usageKey,.usageBar{grid-column:1/-1}
+  .usageBar{text-align:right}
+  .compactLabel{display:block;font-weight:400;color:#53696d}
+}
+.actions{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:12px;margin:16px 0 12px}
+.actions article{padding:16px;background:#f5f8f8;border-radius:12px;display:flex;flex-direction:column;align-items:flex-start}
+.actions h3{margin:6px 0 3px;font-size:17px}
+.actions h3.issueTitle{font-size:20px;line-height:1.35}
+.actions small{font-weight:650;font-size:12px}
+.priority0 small{color:#a23c0c}
+.priority1 small{color:#5140ae}
+.actions p{margin:7px 0 14px}
+.actions details{width:100%;margin-bottom:12px;font-size:13px}
+.actions .example{width:100%}
+.actions .moreExamples{margin:14px 0 0}
+.moreExamples .example{border-top:1px solid #d8e4e2;margin-top:12px;padding-top:12px}
+.actions summary,#findings h4{color:#096b5d}
+#findings h4{margin:14px 0 0}
+.plain{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:10px 18px;background:#eef7f5;border-radius:10px;padding:16px;line-height:1.7;margin:8px 0 14px;color:#15383a}
+.plain dt{font-weight:650;color:#096b5d}
+.plain dd{margin:0}
+.actions .plain,#inspect .plain{display:block;background:white;padding:12px;font-size:13px}
+.plain dd+dt{margin-top:0}
+.actions dd+dt,#inspect dd+dt{margin-top:10px}
+@media(max-width:680px){.plain{display:block}.plain dd+dt{margin-top:10px}}
+.actions button{margin-top:auto;padding:6px 10px}
+.actions .nextStep{font-size:14px;color:#152e32}
+.actions .clue{color:#476268;font-size:13px}
+.actions .how{margin:12px 0;padding-bottom:12px;border-bottom:1px solid #d8e4e2}
+.how textarea{display:block;width:100%;resize:vertical;margin:10px 0;padding:9px;font:inherit;color:inherit;border:1px solid #a9c9c5;border-radius:8px}
+.how b{font-size:14px;letter-spacing:0}
+.how ol{padding-left:20px}
+.how li+li{margin-top:6px}
+.how .ruleText{padding:10px;background:white;border-radius:8px;white-space:pre-wrap}
+.example button{margin:0 5px 6px 0}
+.technical{margin:14px 0}
+.technical>summary{padding:12px 16px;background:#e1edeb;color:#154943;border-radius:10px}
+.technical[open]>summary{margin-bottom:10px}
+#rules pre{white-space:pre-wrap;font:14px/1.8 system-ui;padding:16px;background:#eef5f4;border-radius:10px}
+#targetEvidence{outline:2px solid #158069;outline-offset:5px;border-radius:6px}
+summary{cursor:pointer;font-weight:600}
+.grid{display:grid;grid-template-columns:minmax(0,1.95fr) minmax(360px,1fr);gap:16px}
+#legend{margin:16px 0;gap:18px}
+#legend span:before{content:'';display:inline-block;border-radius:3px;width:10px;height:10px;background:#6454d8;margin-right:6px}
+#legend .green:before{background:#32b49a}
+#legend .orange:before{background:#dc551e;clip-path:polygon(0 0,100% 0,50% 100%)}
+svg{display:block}
+text{font:11px system-ui;fill:#50656a}
+.chosen{font-weight:bold;fill:#152e32}
+g{cursor:pointer}
+g:hover rect:first-of-type{fill:#e2efef}
+#nav small{margin-right:auto}
+#nav{margin-top:8px}
+#inspect{background:#112e33;color:white}
+#inspect small{color:#c4dddd;margin:5px 0}
+#inspect .badge,#demo:not(:empty){display:inline-block;border-radius:6px;padding:4px 9px;background:#ffe5ce;color:#943c09;font-weight:650;font-size:12px}
+#demo:not(:empty){color:#136251;background:#def5ed}
+#inspect h2{font-size:26px}
+table{border-collapse:collapse;width:100%;margin:12px 0;text-align:right;font-size:13px;table-layout:fixed}
+td:first-child{text-align:left}
+td{padding:6px 0;border-bottom:1px solid #345156}
+tr:first-child{color:#b5cdce;font-size:12px}
+tr:nth-child(2) td:last-child{color:#ffbf8e;font-weight:bold}
+#inspect details{margin-top:12px;color:#84e8cc}
+#inspect p{color:white}
+#findings{margin-top:16px}
+#conversation{margin-top:16px}
+#conversation h2{font-size:17px}
+#conversation label{cursor:pointer;color:#096b5d;font-weight:650}
+#conversation input[type=checkbox]{width:18px;height:18px;accent-color:#096b5d;margin:0;cursor:pointer}
+#conversation button{margin:0 8px 6px 0}
+.folders{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:12px;margin:12px 0}
+.folder{min-width:0;border-radius:12px;background:#f3f7f7;padding:14px}
+.folder.needed button:first-of-type,.folder.needed button[hidden]+button{background:#096b5d;color:white;border-color:#096b5d}
+.folder code{font-size:13px;user-select:all}
+.folder small{margin:2px 0 6px}
+#conversation .quiet{margin:0 0 0 4px}
+#conversation .row{margin-bottom:8px}
+@media print{#conversation{display:none}}
+p,h3{margin:14px 0}
+#findings details{border-top:1px solid #dfe7e8;padding:14px 0 0;margin-top:14px}
+.evidence{margin-top:12px;gap:6px}
+.evidence span{padding:4px 8px;border-radius:6px;background:#eff4f5;font-size:13px}
+details button,dialog button{margin:0 8px 4px 0}
+footer{padding:24px 0}
+dialog{width:min(95%,680px);color:inherit}
+dialog::backdrop{background:#102d3177}
+canvas{width:100%;margin-top:16px;border-radius:12px}
+@media(max-width:900px){
+.grid{grid-template-columns:100%}
+#stats{grid-template-columns:repeat(2,1fr);gap:16px 0}
+#stats div:nth-child(3){border:none}
+}
+@media(max-width:560px){
+section,dialog{padding:15px}
+#stats div{padding:0 12px}
+#legend{gap:8px;font-size:12px}
+header .row{gap:6px}
+header b{font-size:16px}
+header svg{width:26px}
+button,select{padding:9px}
+#demo{order:4}
+#timeline{width:100%}
+}
+</style></head><body>
+<header><div class="row wrap"><svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="10" fill="#102d31"/><path d="M4 19H11L15 8L21 28L25 16H32" stroke="#72e9bd" stroke-width="3" fill="none"/></svg>
+<b>Agent Autopsy</b><span id="demo"></span><select id="mode"><option></option><option></option></select><button id="language"></button><button class="active" id="share"></button></div></header>
+<main class="wrap"><h1 id="title"></h1><div id="period"></div>
+<div id="sourceFilter" class="row" role="group"></div><section id="stats"></section><details id="coverage"></details>
+<section id="plan"></section><dialog id="rules" aria-labelledby="rulesTitle"></dialog>
+<section id="usage"></section>
+<section id="question" hidden aria-labelledby="questionTitle"></section>
+<details id="timelineBox" class="technical"><summary id="timelineHeading"></summary>
+<div class="grid"><section><div class="row"><h2 id="timeline"></h2><label id="sessionLabel" for="session"></label><select id="session"></select></div>
+<div id="legend" class="row"></div><div id="chart"></div><div id="nav" class="row"></div></section>
+<section id="inspect" aria-live="polite"></section></div></details>
+<section id="conversation"></section>
+<details id="diagnostics" class="technical"><summary id="diagnosticHeading"></summary><section id="findings"></section></details><footer id="footer"></footer></main>
+<dialog id="modal" aria-labelledby="cardTitle"><div class="row"><h2 id="cardTitle"></h2><select id="scope" aria-labelledby="cardTitle"><option></option><option></option></select></div>
+<canvas id="preview" width="1200" height="640"></canvas><p id="notice" role="status"></p><button class="active" id="download"></button><button id="close"></button></dialog>
+<script type="application/json" id="data">{"sources":["antigravity"],"schemaVersion":"1.2","diagnosticsVersion":"0.3.0","demo":true,"days":null,"sessions":[{"source":"antigravity","id":"S01","startKnown":true,"warnings":[],"coverage":{"truncated":0,"recovered":0,"fullScans":0},"turns":[{"step":1,"time":"2026-05-15T10:00:20.000Z","model":"gemini-4-hydrogen-medium","status":"done","uncachedInput":20941,"cacheRead":0,"cacheWrite":null,"output":240,"reasoning":null,"boundary":null,"calls":[{"category":"read","file":"F01","start":1,"end":80}],"results":[{"step":2,"callIndex":0,"attribution":"exact","chars":1040,"estimate":260,"otherChars":0,"truncated":false,"success":true,"exitCode":null,"missing":false}],"promptStep":0},{"step":21,"time":"2026-05-15T10:07:00.000Z","model":"gemini-4-hydrogen-medium","status":"done","uncachedInput":2147,"cacheRead":26165,"cacheWrite":null,"output":240,"reasoning":null,"boundary":null,"calls":[{"category":"read","file":"F01","start":1,"end":80}],"results":[{"step":22,"callIndex":0,"attribution":"exact","chars":1040,"estimate":260,"otherChars":0,"truncated":false,"success":true,"exitCode":null,"missing":false}],"promptStep":0},{"step":23,"time":"2026-05-15T10:07:40.000Z","model":"gemini-4-hydrogen-medium","status":"done","uncachedInput":2437,"cacheRead":26263,"cacheWrite":null,"output":240,"reasoning":null,"boundary":null,"calls":[{"category":"command"}],"results":[{"step":24,"callIndex":0,"attribution":"inferred","chars":2400,"estimate":600,"otherChars":0,"truncated":false,"success":true,"exitCode":null,"missing":false}],"promptStep":0},{"step":25,"time":"2026-05-15T10:08:20.000Z","model":"gemini-4-hydrogen-medium","status":"done","uncachedInput":4074,"cacheRead":28617,"cacheWrite":null,"output":240,"reasoning":null,"boundary":null,"calls":[],"results":[],"promptStep":0},{"step":27,"time":"2026-05-15T10:09:00.000Z","model":"gemini-4-hydrogen-medium","status":"done","uncachedInput":2494,"cacheRead":30642,"cacheWrite":null,"output":240,"reasoning":null,"boundary":null,"calls":[],"results":[],"promptStep":26},{"step":29,"time":"2026-05-15T10:09:40.000Z","model":"gemini-4-hydrogen-medium","status":"done","uncachedInput":33804,"cacheRead":0,"cacheWrite":null,"output":240,"reasoning":null,"boundary":null,"calls":[{"category":"read","file":"F01","start":1,"end":80},{"category":"command"}],"results":[{"step":30,"callIndex":null,"attribution":"unattributed","matchReason":"noEvidence","chars":300,"estimate":75,"otherChars":0,"truncated":false,"success":true,"exitCode":null,"missing":false},{"step":31,"callIndex":null,"attribution":"unattributed","matchReason":"noEvidence","chars":500,"estimate":125,"otherChars":0,"truncated":false,"success":true,"exitCode":null,"missing":false}],"promptStep":28},{"step":32,"time":"2026-05-15T10:10:40.000Z","model":"gemini-4-hydrogen-medium","status":"done","uncachedInput":920,"cacheRead":32900,"cacheWrite":null,"output":240,"reasoning":null,"boundary":null,"calls":[],"results":[],"promptStep":28}],"summary":{"requests":7,"complete":7,"uncachedInput":66817,"cacheRead":144587,"hitRate":0.6839369169930559},"findings":[{"rule":"startup","step":1,"confidence":"measured","evidence":{"total":20941,"cached":false,"samples":0,"median":null,"p90":null,"percentile":null}},{"rule":"duplicate","step":21,"previous":1,"file":"F01","confidence":"candidate","evidence":{"start":1,"end":80,"offset":null,"whole":false,"overlapLines":80,"attribution":"exact"}},{"rule":"uncertain","step":29,"previous":21,"file":"F01","confidence":"uncertain","evidence":{"start":1,"end":80,"offset":null,"whole":false,"overlapLines":null,"attribution":"unattributed"}},{"rule":"drop","step":29,"previous":27,"confidence":"candidate","evidence":{"beforeTotal":33136,"total":33804,"totalDelta":668,"beforeCache":30642,"cacheRead":0,"uncachedDelta":31310,"modelChanged":false,"shrink":false,"seconds":40,"tools":"","highImpact":true,"baseline":2465.5,"baselineDelta":31338.5}},{"rule":"carry","step":23,"confidence":"estimated","evidence":{"chars":2400,"estimate":600,"otherChars":0,"truncated":false,"attribution":"inferred","category":"command","requests":4,"carry":2400}},{"rule":"carry","step":1,"file":"F01","confidence":"estimated","evidence":{"chars":1040,"estimate":260,"otherChars":0,"truncated":false,"attribution":"exact","category":"read","requests":6,"carry":1560}},{"rule":"carry","step":21,"file":"F01","confidence":"estimated","evidence":{"chars":1040,"estimate":260,"otherChars":0,"truncated":false,"attribution":"exact","category":"read","requests":5,"carry":1300}},{"rule":"carry","step":29,"confidence":"estimated","evidence":{"chars":800,"estimate":200,"otherChars":0,"truncated":false,"attribution":"unattributed","category":"group","requests":1,"carry":200}}]},{"source":"antigravity","id":"S02","startKnown":true,"warnings":[],"coverage":{"truncated":0,"recovered":0,"fullScans":0},"turns":[{"step":1,"time":"2026-05-15T10:00:20.000Z","model":"gemini-4-hydrogen-medium","status":"done","uncachedInput":3000,"cacheRead":10000,"cacheWrite":null,"output":240,"reasoning":null,"boundary":null,"calls":[{"category":"command"}],"results":[{"step":2,"callIndex":0,"attribution":"inferred","chars":40000,"estimate":10000,"otherChars":0,"truncated":false,"success":true,"exitCode":null,"missing":false}],"promptStep":0},{"step":3,"time":"2026-05-15T10:01:00.000Z","model":"gemini-4-hydrogen-medium","status":"done","uncachedInput":11000,"cacheRead":12100,"cacheWrite":null,"output":240,"reasoning":null,"boundary":null,"calls":[],"results":[],"promptStep":0},{"step":4,"time":"2026-05-15T10:01:20.000Z","model":"gemini-4-hydrogen-medium","status":"done","uncachedInput":800,"cacheRead":22600,"cacheWrite":null,"output":240,"reasoning":null,"boundary":null,"calls":[],"results":[],"promptStep":0},{"step":5,"time":"2026-05-15T10:01:40.000Z","model":"gemini-4-hydrogen-medium","status":"done","uncachedInput":920,"cacheRead":23200,"cacheWrite":null,"output":240,"reasoning":null,"boundary":null,"calls":[],"results":[],"promptStep":0},{"step":7,"time":"2026-05-15T10:02:20.000Z","model":"gemini-4-hydrogen-medium","status":"done","uncachedInput":7000,"cacheRead":0,"cacheWrite":null,"output":240,"reasoning":null,"boundary":"compression","calls":[],"results":[],"promptStep":0}],"summary":{"requests":5,"complete":5,"uncachedInput":22720,"cacheRead":67900,"hitRate":0.7492827190465681},"findings":[{"rule":"startup","step":1,"confidence":"measured","evidence":{"total":13000,"cached":true,"samples":0,"median":null,"p90":null,"percentile":null}},{"rule":"drop","step":7,"previous":5,"confidence":"candidate","evidence":{"beforeTotal":24120,"total":7000,"totalDelta":-17120,"beforeCache":23200,"cacheRead":0,"uncachedDelta":6080,"modelChanged":false,"shrink":true,"seconds":40,"tools":"","highImpact":false,"baseline":null,"baselineDelta":null}},{"rule":"carry","step":1,"confidence":"estimated","evidence":{"chars":40000,"estimate":10000,"otherChars":0,"truncated":false,"attribution":"inferred","category":"command","requests":3,"carry":30000}}]}],"warnings":[],"summary":{"requests":12,"complete":12,"uncachedInput":89537,"cacheRead":212487,"hitRate":0.7035434270124229}}</script><script>"use strict";
+(() => {
+  // src/usage.ts
+  function localDay(time) {
+    const date = time ? new Date(time) : null;
+    if (!date || !Number.isFinite(date.getTime())) return "";
+    const pad = (v) => String(v).padStart(2, "0");
+    return date.getFullYear() + "-" + pad(date.getMonth() + 1) + "-" + pad(date.getDate());
+  }
+  function usage(sessions) {
+    const mixed = new Set(sessions.map((s) => s.source)).size > 1;
+    const models = /* @__PURE__ */ new Map(), days = /* @__PURE__ */ new Map(), prompts = /* @__PURE__ */ new Map();
+    const system = /* @__PURE__ */ new Map(), unlinked = /* @__PURE__ */ new Map();
+    sessions.forEach((s, session2) => s.turns.forEach((turn, index) => {
+      const { uncachedInput: u, cacheRead: c } = turn;
+      if (turn.status !== "done" || u == null || c == null || u < 0 || c < 0) return;
+      const add = (map, key) => {
+        let row = map.get(key);
+        if (!row) {
+          row = { key, count: 0, uncached: 0, cached: 0, average: 0, rate: null, session: session2, index, peak: -1 };
+          map.set(key, row);
+        }
+        row.count++;
+        row.uncached += u;
+        row.cached += c;
+        row.average = row.uncached / row.count;
+        const total2 = row.uncached + row.cached;
+        row.rate = total2 ? row.cached / total2 : null;
+        if (u > row.peak) {
+          row.peak = u;
+          row.session = session2;
+          row.index = index;
+        }
+        return row;
+      };
+      add(days, localDay(turn.time));
+      add(models, mixed ? (s.source === "codex" ? "Codex" : "Antigravity") + " · " + turn.model : turn.model);
+      if (turn.promptStep != null) add(prompts, s.id + " #" + turn.promptStep).prompt = turn.promptStep;
+      else add(turn.systemStarted ? system : unlinked, s.id);
+    }));
+    const ranked = (map) => [...map.values()].sort((a, b) => b.uncached - a.uncached);
+    const totals = (map) => [...map.values()].reduce((sum, row) => ({
+      count: sum.count + row.count,
+      uncached: sum.uncached + row.uncached
+    }), { count: 0, uncached: 0 });
+    const origins = { prompts: totals(prompts), system: totals(system), unlinked: totals(unlinked) };
+    return {
+      models: [...models.values()].sort((a, b) => b.average - a.average),
+      days: [...days.values()].sort((a, b) => b.key.localeCompare(a.key)),
+      prompts: ranked(prompts),
+      system: ranked(system),
+      unlinked: ranked(unlinked),
+      origins,
+      unknown: origins.unlinked.uncached,
+      unknownCount: origins.unlinked.count
+    };
+  }
+  function questionTrace(session2, prompt) {
+    const signals = /* @__PURE__ */ new Map();
+    for (const f of session2.findings) {
+      const e = f.evidence;
+      const burden = f.rule === "carry" && !e.truncated && (Number(e.estimate) >= 1e4 || Number(e.requests) >= 3 && Number(e.carry) >= 3e4);
+      if (!burden && !["drop", "duplicate", "suspectedDuplicate", "overlap", "restored", "modified"].includes(f.rule)) continue;
+      if (!signals.has(f.step)) signals.set(f.step, []);
+      signals.get(f.step).push(f);
+    }
+    const steps = [], files = /* @__PURE__ */ new Set(), categories = /* @__PURE__ */ new Map();
+    const reads = /* @__PURE__ */ new Map();
+    let peak, growth;
+    let largest;
+    let uncached = 0, cached = 0, measured = 0, calls = 0, compressions = 0, unsuccessful = 0, unassigned = 0, truncated = 0;
+    for (const [index, turn] of session2.turns.entries()) {
+      if (turn.promptStep !== prompt) continue;
+      const { uncachedInput: u, cacheRead: c } = turn;
+      const input = turn.status === "done" && u != null && c != null && u >= 0 && c >= 0 ? u : null;
+      const prev = steps.at(-1);
+      const change = prev && prev.index + 1 === index && !turn.boundary && turn.model !== "unknown" && prev.turn.model === turn.model && prev.input !== null && input !== null ? input - prev.input : null;
+      const step = { turn, index, input, change, previous: change !== null ? prev?.turn : void 0, signals: signals.get(turn.step) ?? [] };
+      steps.push(step);
+      if (input !== null) {
+        measured++;
+        uncached += input;
+        cached += c;
+        if (!peak || input > peak.input) peak = step;
+        if (change !== null && change > (growth?.change ?? 0)) growth = step;
+      }
+      if (turn.boundary === "compression") compressions++;
+      for (const call of turn.calls) {
+        calls++;
+        categories.set(call.category, (categories.get(call.category) ?? 0) + 1);
+        if (call.file) files.add(call.file);
+        if (call.file && call.category === "read") reads.set(call.file, (reads.get(call.file) ?? 0) + 1);
+      }
+      for (const result of turn.results) {
+        if (!result.success) unsuccessful++;
+        if (result.attribution === "unattributed") unassigned++;
+        if (result.truncated) truncated++;
+        if (!result.missing && !result.truncated && result.chars != null && result.chars > (largest?.result.chars ?? 0))
+          largest = { turn, index, result };
+      }
+    }
+    if (!peak) return null;
+    const frequentReads = [...reads].filter(([, n]) => n > 1).sort((a, b) => b[1] - a[1]).slice(0, 3);
+    return {
+      steps,
+      peak,
+      growth,
+      largest,
+      uncached,
+      cached,
+      measured,
+      categories,
+      calls,
+      files: files.size,
+      frequentReads,
+      compressions,
+      unsuccessful,
+      unassigned,
+      truncated
+    };
+  }
+
+  // src/browser/state.ts
+  var ui = {
+    chinese: document.documentElement.lang === "zh-CN",
+    selected: 0,
+    tab: 0,
+    expert: false,
+    single: false,
+    expanded: false,
+    page: 0,
+    activeQuestion: void 0
+  };
+  var full = JSON.parse(document.getElementById("data").textContent);
+  var report = full;
+  var byId = (id) => document.getElementById(id);
+  function node(tag, value = "", cls = "") {
+    const el = document.createElement(tag);
+    el.textContent = value;
+    el.className = cls;
+    return el;
+  }
+  var session = byId("session");
+  var t = (en, zh) => ui.chinese ? zh : en;
+  var num = (v) => v == null ? "—" : v.toLocaleString("en-US");
+  var rate = (v) => v == null ? "—" : (v * 100).toFixed(1) + "%";
+  var delta = (v) => (v > 0 ? "+" : "") + num(v);
+  var total = (turn) => turn.status === "done" && turn.cacheRead != null && turn.uncachedInput != null ? turn.cacheRead + turn.uncachedInput : null;
+  var mode = byId("mode");
+  var timelineBox = byId("timelineBox");
+  var diagnostics = byId("diagnostics");
+  function sourceName(list) {
+    const codex = list.some((s) => s.source === "codex");
+    return codex ? list.some((s) => s.source === "antigravity") ? "Antigravity · Codex" : "Codex" : "Antigravity";
+  }
+  var source = "all";
+  var sources = sourceName(report.sessions);
+  var breakdown = usage(report.sessions);
+  var current = () => report.sessions[Number(session.value)];
+  function populateSessions() {
+    session.replaceChildren();
+    for (const key of ["antigravity", "codex"]) {
+      const group = node("optgroup");
+      group.label = key === "codex" ? "Codex" : "Antigravity";
+      report.sessions.forEach((s, i) => {
+        if (s.source === key) group.append(new Option(s.id + (s.parent ? " ← " + s.parent : ""), String(i)));
+      });
+      if (group.children.length) session.append(group);
+    }
+  }
+  function setSource(key) {
+    if (key === source) return;
+    const previous = current()?.id;
+    source = key;
+    report = full;
+    if (key !== "all") {
+      const sessions = full.sessions.filter((s) => s.source === key);
+      const summary = { requests: 0, complete: 0, uncachedInput: 0, cacheRead: 0, hitRate: null };
+      for (const s of sessions) {
+        for (const field of ["requests", "complete", "uncachedInput", "cacheRead"]) summary[field] += s.summary[field];
+      }
+      const input = summary.cacheRead + summary.uncachedInput;
+      summary.hitRate = input ? summary.cacheRead / input : null;
+      report = { ...full, sessions, summary, sources: [key], warnings: full.warnings.filter((w) => w.startsWith(key + "-")) };
+    }
+    sources = sourceName(report.sessions);
+    breakdown = usage(report.sessions);
+    ui.page = 0;
+    ui.activeQuestion = void 0;
+    ui.single = ui.expanded = false;
+    populateSessions();
+    const index = report.sessions.findIndex((s) => s.id === previous);
+    if (index >= 0) session.value = String(index);
+  }
+  function lazy(detail, build) {
+    if (detail.open) build();
+    else detail.ontoggle = () => {
+      if (!detail.open) return;
+      detail.ontoggle = null;
+      build();
+    };
+  }
+  async function copyText(button, text) {
+    button.disabled = true;
+    try {
+      await navigator.clipboard.writeText(text);
+      button.textContent = t("Copied", "已复制");
+      return true;
+    } catch {
+      button.textContent = t("Clipboard unavailable · select text manually", "剪贴板不可用，请手动选择文字");
+      return false;
+    } finally {
+      button.disabled = false;
+    }
+  }
+  function currentOnly() {
+    return t("Only this conversation (" + current()?.id + ")", "只看当前这条（" + current()?.id + "）");
+  }
+
+  // src/explain.ts
+  function explain(f, zh, focus) {
+    const t2 = (en, cn) => zh ? cn : en;
+    const n = (x) => typeof x === "number" && Number.isFinite(x) ? x.toLocaleString("en-US") : "—";
+    const e = f.evidence;
+    function result(what, impact, action) {
+      const detail = { what, impact, action };
+      if (!zh) return { ...detail, plain: detail };
+      function say(what2, impact2, action2) {
+        return { ...detail, plain: { what: what2, impact: impact2, action: action2 } };
+      }
+      if (f.rule === "drop") {
+        const before = Number(e.beforeTotal), after = Number(e.total);
+        const saved = Number(e.beforeCache) - Number(e.cacheRead);
+        const increase = after - before + saved;
+        const similar = before > 0 && Math.abs(after - before) * 10 <= before;
+        const event = similar ? "两次交给 AI 的内容总量差不多。这次能直接沿用的部分少了，AI 要重新处理更多内容。" : after < before ? "这次交给 AI 的内容少了，能直接沿用的部分也少了。" : "这次交给 AI 的内容更多了，能直接沿用的部分反而少了。";
+        const effect = increase <= 0 ? "这次需要重新处理的内容并没有增加，通常不用管。" : saved > Math.abs(after - before) ? "多出来的处理量主要来自旧内容没能直接沿用。单看这一步，还不知道原因。" : "AI 这次要处理的内容更多。仅凭这条记录，还看不出哪些可以省掉。";
+        const next = e.shrink ? "这次交给 AI 的内容少了四成以上，能沿用的内容也可能变少。如果是主动精简的，先不用调整。" : increase <= 0 ? "照常继续就好。" : e.modelChanged ? "两次用的模型不同。如果是有意切换，可以先不调整。" : e.highImpact !== false && Number(e.seconds) > 300 ? "两次操作隔了五分钟以上。如果中途休息过，先不用改提问方式。" : "偶尔一次，先不用改。若连续出现，看看有没有改过开头的项目说明，或重新贴过整段背景。";
+        return say(increase <= 0 ? "这次 AI 直接沿用的旧内容少了。" : event, effect, next);
+      }
+      if (f.rule === "startup") {
+        if (e.total == null) return say("日志里缺少开头的信息。", "看不出 AI 一开始读了多少内容。", "想查这一项，可以换一份从头记录的日志。");
+        const enough = Number(e.samples) >= 10 && Number(e.median) > 0;
+        const heavy = enough && Number(e.total) >= 1.5 * Number(e.median);
+        return say(
+          heavy ? "这次刚开始，AI 收到的内容就比平时多了至少一半。" : "这里看的是 AI 第一次收到的全部内容。",
+          !enough ? "能用来比较的记录还不够，暂时看不出这次算不算多。" : heavy ? "即使你只问了一句话，自动附上的项目说明也可能很长。" : "这次没有明显偏多，先不用删项目规则。",
+          heavy ? "看看哪些教程只在特定任务里才用得上，让 AI 需要时再读。必需的规则请保留。" : "先照常使用，之后再和相似任务比较。"
+        );
+      }
+      if (f.rule === "carry") {
+        const group = e.attribution === "unattributed";
+        const size = n(e.chars) + " 个字符";
+        const event = (group ? "这一步有些结果分不清是哪个工具给的，合起来有 " + size + "。" : "这一步，工具给 AI 发回了 " + size + "。") + (e.truncated ? "记录被截断了，这里只算看得到的部分。" : "");
+        const effect = Number(e.requests) === 0 ? "这之后没有可比较的请求，看不出这段内容又被用过。" : "后面 AI 又处理了 " + n(e.requests) + " 次请求。如果每次都带着这些内容，就可能反复读到它们。日志看不出实际带了几次。";
+        const next = Number(e.requests) >= 3 && Number(e.carry) >= 3e4 && focus !== "output" && focus !== "groupOutput" ? "可以对 AI 说：“把有用的结论和位置记下来，后面需要细节时再查原文。”" : "比如查报错时，可以说：“先给我报错那一行和前后各五行，不够再多看。”";
+        return say(event, effect, next);
+      }
+      const maybe = f.confidence === "uncertain" ? "从记录看，AI 可能" : "AI ";
+      switch (f.rule) {
+        case "suspectedDuplicate":
+          return say(what, impact, action);
+        case "duplicate":
+          return say("AI 又读了一遍同一段内容，两次拿到的文字完全一样。", "如果上次的内容还在，这次可能白读了。", "可以说：“文件没改的话，先用刚才读到的内容。”");
+        case "overlap":
+          return say(maybe + "读到了一些之前看过的行。", "为了看懂前后文，多看几行很正常。", "如果总是大段重读，可以让 AI 从上次停下的地方接着读。");
+        case "page":
+          return say(maybe + "在接着读文件的另一部分。", "这次读的行和之前记录的范围没有重合。", "正常分段阅读，不用调整。");
+        case "modified":
+          return say("AI 之前尝试改过这个文件，现在又打开了它。", "它可能在检查修改结果，这一步通常值得保留。", "先让 AI 检查改过的几行和周围的内容。");
+        case "restored":
+          return say("之前的对话被缩短后，AI 又读了这个文件。", "有些细节可能没保留下来，重新查看很正常。", "下次整理对话时，让 AI 记下关键文件和行号。");
+        case "attempt":
+          return say("AI 尝试读文件，但日志里没找到成功读到内容的记录。", "这次不算确认读过。", "如果反复出现，先检查文件是否还在、路径是否正确。");
+        default:
+          return say("日志里能看到 AI 想读文件，但看不清它具体读到了什么。", "还不能说 AI 重复读了同一段内容。", "先不用改。想确认时，可以打开当时的对话，看看前后两次读到了什么。");
+      }
+    }
+    if (f.rule === "drop") {
+      const rate2 = (read, total2) => total2 > 0 ? (read / total2 * 100).toLocaleString("en-US", { maximumFractionDigits: 2 }) + "%" : t2("unknown", "无法计算");
+      const a = Number(e.beforeTotal), b = Number(e.total), x = Number(e.beforeCache), y = Number(e.cacheRead);
+      const seconds = typeof e.seconds === "number" ? Math.round(e.seconds) : null;
+      const time = seconds === null ? "" : (seconds >= 60 ? Math.floor(seconds / 60) + t2(" min ", " 分 ") : "") + seconds % 60 + t2(" s", " 秒");
+      const what = [
+        t2(
+          "At steps " + f.previous + " and " + f.step + ", the share of input read from cache went from " + rate2(x, a) + " to " + rate2(y, b) + ".",
+          "第 " + f.previous + " 步到第 " + f.step + " 步，输入中从缓存复用的比例从 " + rate2(x, a) + " 变为 " + rate2(y, b) + "。"
+        ),
+        time ? t2("The requests were " + time + " apart.", "两次请求间隔 " + time + "。") : "",
+        e.modelChanged ? t2("The model changed.", "期间有模型切换。") : e.modelChanged === false ? t2("The model stayed the same.", "模型未变。") : t2("The model comparison is unavailable.", "无法确认模型是否变化。"),
+        e.shrink ? t2("Input shrank by over 40%.", "输入总量缩减超过 40%。") : ""
+      ].filter(Boolean).join(zh ? "" : " ");
+      const change = (v) => v === 0 ? t2("was unchanged", "没有变化") : v > 0 ? t2("rose by ", "增加了 ") + n(v) : t2("fell by ", "减少了 ") + n(-v);
+      const overall = change(b - a), uncached = change(b - y - (a - x));
+      const base = typeof e.baseline === "number" && Number(e.baselineDelta) > 0 ? t2(
+        " That is " + n(e.baselineDelta) + " above the earlier typical value of " + n(e.baseline) + " tokens.",
+        "此前正常请求的中位数是 " + n(e.baseline) + "，本次比它高 " + n(e.baselineDelta) + "。"
+      ) : "";
+      return result(
+        what,
+        t2(
+          "Total input " + overall + ". Uncached input " + uncached + " (" + n(a - x) + " → " + n(b - y) + " tokens).",
+          "总输入" + overall + "，未缓存输入从 " + n(a - x) + " 变为 " + n(b - y) + "，" + uncached + " Token。"
+        ) + base,
+        e.highImpact !== false && Number(e.seconds) > 300 ? t2("Check for a pause or model change. The gap alone cannot confirm cache expiry.", "核对任务暂停和模型变化。仅凭长间隔无法确认缓存过期。") : e.modelChanged || e.shrink ? t2(
+          "Check whether you switched models or shortened the conversation on purpose. Compare similar requests with the same model before changing anything.",
+          "先确认是否主动换了模型或精简了对话。如果符合预期，无需调整。复测时用同一模型、相近的输入量对比。"
+        ) : t2(
+          "Check for changes to shared instructions and earlier messages. Compare similar runs at different intervals.",
+          "先看公共指令或前面的对话是否改动，再对比相似任务在不同间隔下的表现。"
+        )
+      );
+    }
+    if (f.rule === "startup") {
+      if (e.total == null) return result(
+        t2("The log does not establish the first request and its input.", "日志无法确认首轮请求或其输入量。"),
+        t2("This session is excluded from the startup comparison.", "首轮输入对比已跳过此会话。"),
+        t2("Rescan a complete session with both input fields.", "换用从开头记录、同时包含未缓存输入和缓存读取的会话复查。")
+      );
+      const total2 = Number(e.total), median = Number(e.median);
+      const known = Number(e.samples) >= 10 && e.median != null;
+      const diff = median > 0 ? n(Math.abs(total2 - median) / median * 100) + "%" : n(total2) + " Token";
+      const comparison = total2 === median ? t2("matched the median", "与中位数相同") : total2 > median ? t2("exceeded the median by ", "比中位数高 ") + diff : t2("was below the median by ", "比中位数低 ") + diff;
+      return result(
+        t2(
+          "The first request used " + n(total2) + " input tokens" + (e.cached ? ", including cached input." : ", with no cache reads."),
+          "第一轮共输入 " + n(total2) + " Token，" + (e.cached ? "其中一部分来自缓存。" : "没有读取缓存。")
+        ),
+        known ? t2(
+          "Across " + n(e.samples) + " comparable sessions the median was " + n(median) + ". This request " + comparison + ".",
+          n(e.samples) + " 个同模型、同缓存启动状态的会话中，首轮输入中位数为 " + n(median) + "。本次" + comparison + "。"
+        ) : t2("Only " + n(e.samples) + " comparable sessions. At least 10 are needed to judge this value.", "可比会话有 " + n(e.samples) + " 个，不足 10 个。满 10 个后显示中位数。"),
+        known && median > 0 && total2 >= 1.5 * median ? t2(
+          "Review optional instructions and skills. Load them on demand and compare similar starts.",
+          "检查是否默认加载了不相关的指南或技能。保留必需规则，把可选内容改为按需加载，再对比相似任务。"
+        ) : t2(
+          "Keep required instructions. Compare similar tasks with the same model and starting cache state before trimming anything.",
+          "先保留必需指令。用相同模型和缓存启动状态的相似任务做对比，再决定是否精简。"
+        )
+      );
+    }
+    if (f.rule === "carry") {
+      const grouped = e.attribution === "unattributed";
+      const source2 = grouped ? t2("This group of tools", "这组工具") : t2("The tool", "这次工具调用");
+      const what = source2 + t2(
+        " returned " + n(e.chars) + " visible characters, about " + n(e.estimate) + " tokens.",
+        "返回了 " + n(e.chars) + " 个可见字符，估算约 " + n(e.estimate) + " Token。"
+      ) + (e.truncated ? t2(" The result was truncated. Only visible text counts.", "输出已截断，只统计看得到的部分。") : "") + (e.attribution === "inferred" ? t2(" The match to the call is inferred.", "返回与调用的对应关系是推断的。") : "");
+      const impact = (e.requests === 0 ? t2("No later requests in this segment. This result adds no estimated carry here.", "这段对话中没有后续有效请求，估算的后续携带量为零。") : t2(
+        "If all " + n(e.requests) + " later requests kept this text, the estimate is " + n(e.estimate) + " × " + n(e.requests) + " = " + n(e.carry) + " token·requests.",
+        "如果后续 " + n(e.requests) + " 次请求都保留这段内容，潜在携带量约为 " + n(e.estimate) + " × " + n(e.requests) + " = " + n(e.carry) + " Token·次。"
+      )) + (e.otherChars ? t2(" The estimate excludes " + n(e.otherChars) + " characters.", "另有 " + n(e.otherChars) + " 个字符未纳入估算。") : "");
+      return result(what, impact, grouped ? t2("Check which calls produced long output before restricting any one tool.", "先核对这组调用各自的输出，再决定限制哪个工具。") : focus !== "output" && Number(e.requests) >= 3 && Number(e.carry) >= 3e4 ? t2(
+        "Summarize useful results at the end of each stage. Compare carry over a similar number of requests.",
+        "在阶段结束时只保留关键结论和必要片段，避免反复粘贴全文。按相近的请求次数复测携带量。"
+      ) : t2(
+        "Request matching lines first. Expand only if needed and compare the next result length.",
+        "先按关键词或行号取需要的片段，信息不足再扩大范围。复测时比较返回字符数。"
+      ));
+    }
+    const range = e.start != null && e.end != null ? t2("lines " + n(e.start) + "–" + n(e.end), "第 " + n(e.start) + " 至 " + n(e.end) + " 行") : e.whole ? t2("the entire file", "整个文件") : t2("a file range", "部分文件内容");
+    const tentative = f.confidence === "uncertain" && ["page", "overlap", "modified", "restored"].includes(f.rule);
+    const prefix = tentative ? t2("Based on the available evidence, ", "根据现有记录推断，") : "";
+    switch (f.rule) {
+      case "suspectedDuplicate":
+        return result(
+          t2("Two reads appear to match in range and content.", "两次读取的范围和内容相同。"),
+          t2("At least one pairing was inferred. This is excluded from confirmed repeats.", "至少一次调用与返回的对应关系来自推断，未计入已确认的重复读取。"),
+          t2("Verify the pairing and check for edits before reusing the text.", "先核对两次调用与返回，再确认文件有没有改动。")
+        );
+      case "duplicate":
+        return result(
+          t2("Two reads of " + range + " returned identical content.", "两次读取了" + range + "，完整返回内容相同。"),
+          t2(
+            "No edit or compression was observed in between. The second read may add no new information.",
+            "期间未发现修改或上下文压缩。后一次读取可能没有带来新信息。"
+          ),
+          t2(
+            "Reuse the earlier result if still available. Recheck affected lines after edits.",
+            "如果上次的内容仍然可用，就直接复用。文件改动后再核对受影响的行。"
+          )
+        );
+      case "overlap":
+        return result(
+          prefix + t2("this read of " + range + " overlaps earlier reads.", "这次读取的" + range + "有一部分之前读过。"),
+          t2(
+            n(e.overlapLines) + " lines were covered before, counting each line once.",
+            "有 " + n(e.overlapLines) + " 行与此前读取范围重合，每行只算一次。"
+          ),
+          t2(
+            "Read the missing ranges first. Keep extra lines when needed for context.",
+            "优先补读缺少的区间。如果需要上下文，保留必要的相邻行。"
+          )
+        );
+      case "page":
+        return result(
+          prefix + t2("this read covers " + range + ", a new section of the file.", "这次分段读取了" + range + "，与此前已知区间没有重合。"),
+          t2("No repeated lines were found in the compared ranges.", "已对比的范围内有 0 行重叠，属于正常分页。"),
+          t2(
+            "Keep reading in chunks. Jump directly to the target lines when known.",
+            "可以继续分段读取。已知目标位置时，直接跳转到对应行即可。"
+          )
+        );
+      case "modified":
+        return result(
+          prefix + t2("a write was requested before the file was read again.", "再次读取文件前出现了写入操作。"),
+          t2("The earlier copy may be stale. A verification read can be useful.", "写入后重新读取可以核对修改结果。"),
+          t2(
+            "Verify changed lines and their surroundings. Broaden the check if the edit was extensive.",
+            "先核对修改行和相邻内容，改动范围较大时再扩大检查范围。"
+          )
+        );
+      case "restored":
+        return result(
+          prefix + t2("the file was read again after conversation compression.", "对话压缩后又读取了这个文件。"),
+          t2(
+            "Earlier details may no longer be available. This read may restore needed context.",
+            "之前的细节可能已经不在对话中，这次读取可能是在恢复必要信息。"
+          ),
+          t2(
+            "Keep a short handoff with key line ranges. Reload only what is missing.",
+            "阶段结束时记下关键结论和行号，压缩后按需补读缺失部分。"
+          )
+        );
+      case "attempt":
+        return result(
+          t2("A read was requested without a confirmed successful result.", "发起了读取请求，但没有确认读取成功。"),
+          t2(
+            "This counts as one read attempt.",
+            "本次计为一次读取尝试。"
+          ),
+          t2(
+            "Check the result and exit status. Fix any path or permission issue before retrying.",
+            "查看返回状态和退出码，确认路径和权限后再决定是否重试。"
+          )
+        );
+      default:
+        return result(
+          e.attribution === "unattributed" ? t2("The result cannot be uniquely linked to this read.", "无法确定哪条工具返回对应这次读取。") : e.offset != null ? t2("A byte offset was recorded without a reliable end.", "日志只记录了起始字节。") : e.attribution === "inferred" ? t2("The call and result were paired by inference.", "这次读取与返回内容的对应关系来自推断。") : t2("The range or content could not be confirmed as identical.", "读取范围或返回内容有待核对。"),
+          t2(
+            "This read is flagged for review.",
+            "本次读取已标记为待复核。"
+          ),
+          t2(
+            "Check call IDs, complete results and ranges.",
+            "核对调用编号、完整返回和读取范围。"
+          )
+        );
+    }
+  }
+
+  // src/browser/labels.ts
+  function warningHelp(code) {
+    if (code === "full-discarded") return t("The full scan stopped early. Staged results were discarded.", "完整日志扫描中断，暂存结果未采用。");
+    if (code === "full-malformed") return t("Some full log lines could not be assigned to a step.", "完整日志中有记录无法识别步骤，不一定涉及待补全的结果。");
+    if (code === "aborted-no-new-usage") return t("A reply and a repeated snapshot preceded cancellation. No new independent usage was observed.", "任务中止前出现了回复和重复用量快照，未观察到独立的新用量。");
+    if (code.startsWith("full-")) return t(
+      "Some full-log records could not be used. Visible text may understate the result size. Check that the matching full log is complete and readable.",
+      "部分完整日志记录无法使用，按可见内容估算可能偏小。请核对同一会话的完整日志是否齐全、可读。"
+    );
+    switch (code) {
+      case "missing-result":
+      case "surplus-result":
+      case "group-mismatch":
+      case "orphan-result":
+      case "invalid-result":
+        return t(
+          "A tool result is incomplete or cannot be linked reliably. Check call IDs and result counts.",
+          "工具返回缺失或匹配不唯一。请检查调用编号和返回数量。"
+        );
+      case "invalid-call":
+        return t(
+          "A tool call lacks usable arguments. File comparisons may be incomplete. Check paths and start and end lines.",
+          "部分工具参数缺失或格式有误。请核对文件路径、起始行和结束行。"
+        );
+      case "antigravity-no-matches":
+      case "codex-no-matches":
+        return t("No matching local logs for this source. Other sources are still included.", "该来源没有匹配的本机日志，其他来源照常统计。");
+      case "duplicate-usage":
+        return t("Repeated usage snapshot counted once.", "重复用量快照仅计一次。");
+      case "cancelled":
+        return t("The task stopped. Earlier measured requests remain included.", "任务已中止，保留之前已计量的请求。");
+      case "unknown-model":
+        return t(
+          "The model could not be identified. Same-model comparisons stop here. Check model metadata.",
+          "模型名称未知，同模型对比在此处中断。请核对模型字段。"
+        );
+      case "unknown-status":
+      case "incomplete-usage":
+      case "invalid-usage":
+        return t(
+          "These requests cannot contribute to the measured input total. Verify completion status and both input counts.",
+          "相关请求无法计入可计量输入总量。请检查完成状态、未缓存输入和缓存读取是否完整有效。"
+        );
+      case "parent-conflict":
+      case "duplicate-session":
+        return t(
+          "Conflicting session records limit attribution. Check session IDs and parent metadata before combining totals.",
+          "会话信息有冲突，归属可能不完整。汇总前请核对会话编号和父会话记录。"
+        );
+      case "system-error":
+        return t(
+          "The system logged an error. Tool matching and cache comparisons restart here. Check the failed step.",
+          "系统记录了报错。工具匹配和缓存比较从这里重新开始，请查看报错步骤。"
+        );
+      case "gap":
+      case "unknown-event":
+      case "invalid-line":
+      case "invalid-step":
+      case "duplicate-step":
+        return t(
+          "Event order or content is uncertain. Comparisons across this break are skipped. Check the step sequence and rescan after writing finishes.",
+          "部分事件内容或顺序无法确认，报告会跳过跨断点的比较。请核对步骤编号，等日志写完后再扫描。"
+        );
+      default:
+        return t(
+          "An input was skipped. The totals cover only readable logs. Check the selected directory, links and permissions.",
+          "部分输入已跳过，汇总只覆盖可读取的日志。请检查扫描目录、链接和访问权限。"
+        );
+    }
+  }
+  function label(key) {
+    const warnings = {
+      "antigravity-no-matches": "Antigravity 无匹配日志",
+      "codex-no-matches": "Codex 无匹配日志",
+      "duplicate-usage": "重复用量快照",
+      "missing-result": "工具返回不足",
+      "surplus-result": "工具返回多余",
+      "unknown-model": "模型未知",
+      "invalid-call": "工具调用字段无效",
+      "unknown-status": "状态未知",
+      "invalid-usage": "用量无效",
+      "incomplete-usage": "用量不完整",
+      "group-mismatch": "工具调用与返回不匹配",
+      "codex-unreadable": "Codex 目录不可读",
+      "antigravity-unreadable": "Antigravity 目录不可读",
+      "full-discarded": "补全暂存未采用",
+      "full-malformed": "完整日志格式异常",
+      "aborted-no-new-usage": "任务中止前未见新用量",
+      "full-invalid": "完整日志记录无效",
+      "full-unavailable": "完整日志不可读",
+      "full-incomplete": "未能补全全部返回",
+      "invalid-step": "步骤无效",
+      "invalid-line": "记录损坏",
+      "parent-conflict": "父会话冲突",
+      "duplicate-step": "步骤重复",
+      "orphan-result": "孤立返回",
+      "invalid-result": "返回无效",
+      "unknown-event": "未知事件",
+      "system-error": "系统报错",
+      "duplicate-session": "会话重复",
+      "unsafe-or-unreadable": "不安全或不可读",
+      "linked-entry": "已跳过链接"
+    };
+    if (ui.chinese && warnings[key]) return warnings[key];
+    const labels = {
+      group: t("Group", "调用组"),
+      missing: t("Missing", "缺失"),
+      suspectedDuplicate: t("Possible repeat read", "疑似重复读取"),
+      duplicate: t("File repeater", "文件复读机"),
+      attempt: t("Read attempt", "读取尝试"),
+      overlap: t("Overlapping read", "区间重叠"),
+      page: t("Pagination", "分页读取"),
+      modified: t("After edit", "修改后复查"),
+      restored: t("Restored context", "压缩后恢复"),
+      uncertain: t("Uncertain", "证据不足"),
+      drop: t("Cache drop", "缓存骤降"),
+      startup: t("First input", "首轮输入"),
+      carry: t("Potential carry", "潜在携带量"),
+      media: t("Read with image options", "带图片选项的读取"),
+      read: t("Read", "读取"),
+      write: t("Write", "写入"),
+      web: t("Web", "网络"),
+      command: t("Command", "命令"),
+      other: t("Other", "其他"),
+      exact: t("Exact", "精确"),
+      inferred: t("Inferred", "推断"),
+      unattributed: t("Unattributed", "未归属"),
+      singlePair: t("Single pair", "一对一推断"),
+      range: t("Unique line range", "唯一区间"),
+      commandExit: t("Unique command with exit code", "唯一命令与退出码"),
+      ambiguousMatch: t("Ambiguous match", "候选冲突"),
+      noEvidence: t("Insufficient evidence", "匹配证据不足"),
+      idConflict: t("Unmatched or duplicate ID", "ID 不匹配或重复"),
+      unequalGroup: t("Unequal group sizes", "调用与返回数量不等"),
+      duplicateStep: t("Duplicate step", "步骤重复"),
+      done: t("Completed", "已完成"),
+      cancelled: t("Cancelled", "已取消"),
+      failed: t("Failed", "失败"),
+      unknown: t("Unknown", "未知"),
+      conflict: t("Conflict", "冲突"),
+      measured: t("Measured", "实测"),
+      candidate: t("Candidate", "候选"),
+      estimated: t("Estimated", "估算"),
+      compression: t("Compression", "压缩"),
+      gap: t("Gap", "数据断点"),
+      total: t("Input", "输入"),
+      cached: t("Cached start", "带缓存启动"),
+      samples: t("Peers", "可比会话"),
+      median: t("Median", "中位数"),
+      percentile: t("Percentile", "百分位"),
+      beforeTotal: t("Previous input", "之前输入"),
+      totalDelta: t("Input Δ", "输入差"),
+      beforeCache: t("Previous cache", "之前缓存"),
+      cacheRead: t("Cache read", "缓存读取"),
+      uncachedDelta: t("Uncached Δ", "未缓存差"),
+      modelChanged: t("Model switch", "模型切换"),
+      shrink: t("Input down >40%", "输入下降 >40%"),
+      highImpact: t("High impact", "高影响"),
+      seconds: t("Gap (s)", "间隔（秒）"),
+      tools: t("Tools", "工具"),
+      baseline: t("Local median", "局部中位数"),
+      baselineDelta: t("Above median", "超出中位数"),
+      chars: t("Visible characters", "可见字符"),
+      estimate: t("Est. tokens", "估算 Token"),
+      otherChars: t("Uncounted characters", "未估算字符"),
+      truncated: t("Truncated", "截断"),
+      attribution: t("Attribution", "归属"),
+      category: t("Category", "类别"),
+      requests: t("Later requests", "后续请求"),
+      start: t("Start line", "开始行"),
+      end: t("End line", "结束行"),
+      offset: t("Byte offset", "字节偏移"),
+      whole: t("Whole file", "整文件"),
+      overlapLines: t("Shared lines", "重叠行")
+    };
+    return labels[key] ?? key;
+  }
+  function explanation(info) {
+    const block = node("dl", "", "plain");
+    const simple = info.plain;
+    block.append(
+      node("dt", t("What happened", "发生了什么")),
+      node("dd", simple.what),
+      node("dt", t("Impact", "要紧吗")),
+      node("dd", simple.impact),
+      node("dt", t("What to do", "可以怎么做")),
+      node("dd", simple.action)
+    );
+    if (ui.chinese) {
+      const toggle = node("button", "查看判断依据");
+      const evidence = node("dd");
+      evidence.append(node("p", info.what), node("p", info.impact));
+      evidence.hidden = true;
+      toggle.setAttribute("aria-expanded", "false");
+      toggle.onclick = () => {
+        evidence.hidden = !evidence.hidden;
+        toggle.textContent = evidence.hidden ? "查看判断依据" : "收起判断依据";
+        toggle.setAttribute("aria-expanded", String(!evidence.hidden));
+      };
+      const term = node("dt");
+      term.append(toggle);
+      block.append(term, evidence);
+    }
+    return block;
+  }
+
+  // src/conversationView.ts
+  function conversationView(report2, match, t2, label2, demo) {
+    const root = document.getElementById("conversation");
+    const toggle = document.createElement("input");
+    toggle.type = "checkbox";
+    toggle.id = "showMessages";
+    toggle.autocomplete = "off";
+    toggle.checked = false;
+    const heading = document.createElement("div");
+    heading.className = "row";
+    const title = document.createElement("h2");
+    const control = document.createElement("label");
+    control.htmlFor = toggle.id;
+    const controls = document.createElement("div");
+    const note = document.createElement("p");
+    const notice = document.createElement("p");
+    notice.setAttribute("role", "status");
+    const body = document.createElement("div");
+    const privateView = body.attachShadow({ mode: "open" });
+    const panels = document.createElement("div");
+    panels.className = "folders";
+    controls.append(note, panels, notice);
+    heading.append(title, toggle, control);
+    root.append(heading, controls, body);
+    let sid = "", index = 0, selection = 0, loading = false, readFailed = false;
+    let active = null;
+    const localTime = (time) => time ? new Date(time).toLocaleString(t2("en-GB", "zh-CN"), { hour12: false }) : "—";
+    function picker(key) {
+      const codex = key === "codex", name = codex ? "Codex" : "Antigravity";
+      const sessions = report2.sessions.filter((s) => s.source === key);
+      const path = codex ? "%USERPROFILE%\\.codex\\sessions" : "%USERPROFILE%\\.gemini\\antigravity\\brain";
+      const box = document.createElement("div");
+      box.className = "folder";
+      box.id = "folder-" + key;
+      const dir = document.createElement("input"), file = document.createElement("input");
+      for (const input of [dir, file]) {
+        input.type = "file";
+        input.hidden = true;
+        input.autocomplete = "off";
+        input.onchange = () => load(input);
+      }
+      dir.setAttribute("webkitdirectory", "");
+      file.accept = ".jsonl";
+      const folder = document.createElement("button"), one = document.createElement("button");
+      folder.hidden = !("webkitdirectory" in dir);
+      folder.onclick = () => dir.click();
+      one.onclick = () => file.click();
+      const status = document.createElement("small");
+      status.setAttribute("role", "status");
+      const code = document.createElement("code");
+      code.textContent = path;
+      const copy = document.createElement("button");
+      copy.className = "quiet";
+      copy.onclick = async () => {
+        try {
+          await navigator.clipboard.writeText(path);
+          copy.textContent = t2("Copied", "已复制");
+        } catch {
+          const range = document.createRange();
+          range.selectNodeContents(code);
+          const selection2 = window.getSelection();
+          selection2?.removeAllRanges();
+          selection2?.addRange(range);
+          copy.textContent = t2("Copy the selected path manually", "请手动复制选中的路径");
+        }
+      };
+      box.append(folder, one, status, code, copy, dir, file);
+      if (sessions.length && !demo) panels.append(box);
+      const files = /* @__PURE__ */ new Map();
+      let revision = 0, skipped = 0, indexing = false, attempted = false, empty = false;
+      function clear2() {
+        revision++;
+        files.clear();
+        dir.value = file.value = "";
+        empty = attempted = indexing = false;
+        skipped = 0;
+      }
+      function record(id, f) {
+        if (files.has(id)) {
+          files.set(id, null);
+          skipped++;
+        } else files.set(id, f);
+      }
+      function example(rows) {
+        attempted = true;
+        for (const lines of rows) {
+          const text = lines.join("\n");
+          const c = match(text, sessions, false);
+          if (c) record(c.id, new File([text], "transcript.jsonl"));
+        }
+      }
+      async function load(input) {
+        if (toggle.disabled || !input.files) return;
+        const list = Array.from(input.files).filter((f) => codex ? f.name.toLowerCase().endsWith(".jsonl") : f.name === "transcript.jsonl" && (input === file || f.webkitRelativePath.endsWith("/.system_generated/logs/transcript.jsonl")));
+        if (!list.length) {
+          input.value = "";
+          empty = true;
+          update();
+          return;
+        }
+        clear2();
+        toggle.checked = true;
+        const token = revision;
+        attempted = indexing = true;
+        if (current2().key === key) resetMessage();
+        paint();
+        for (const f of list) {
+          try {
+            const text = await f.text();
+            if (token !== revision) return;
+            const c = match(text, sessions, false);
+            if (c) record(c.id, f);
+            else skipped++;
+          } catch {
+            if (token !== revision) return;
+            skipped++;
+          }
+        }
+        indexing = false;
+        if (current2().key === key) await readCurrent();
+        else paint();
+      }
+      function update() {
+        folder.textContent = t2("Choose " + name + " folder", "选 " + name + " 文件夹");
+        one.textContent = folder.hidden ? t2("Choose " + name + " file", "选 " + name + " 文件") : t2("Single file", "选单个文件");
+        one.setAttribute("aria-label", t2("Choose one " + name + " file", "选单个 " + name + " 文件"));
+        folder.disabled = one.disabled = toggle.disabled || indexing;
+        copy.textContent = t2("Copy path", "复制路径");
+        copy.setAttribute("aria-label", t2("Copy " + name + " path", "复制 " + name + " 路径"));
+        const count = Array.from(files.values()).filter(Boolean).length;
+        status.textContent = (indexing ? t2("Matching… ", "正在匹配… ") : t2("Matched ", "已匹配 ")) + count + " / " + sessions.length + (empty ? t2(" · No log files found. Choose another folder.", " · 未找到日志文件，请重新选择文件夹。") : "") + (skipped ? t2(" · Some logs were unreadable, unmatched or conflicting.", " · 部分日志不可读、未匹配或有冲突。") : "");
+        box.classList.toggle("needed", current2().key === key && !files.get(sid));
+      }
+      return {
+        key,
+        files,
+        sessions,
+        clear: clear2,
+        example,
+        update,
+        button: folder.hidden ? one : folder,
+        get attempted() {
+          return attempted;
+        },
+        get indexing() {
+          return indexing;
+        }
+      };
+    }
+    const pickers = { antigravity: picker("antigravity"), codex: picker("codex") };
+    const current2 = () => pickers[report2.sessions.find((s) => s.id === sid)?.source ?? "antigravity"];
+    function resetMessage() {
+      selection++;
+      loading = readFailed = false;
+      active = null;
+      privateView.replaceChildren();
+    }
+    function clear() {
+      resetMessage();
+      for (const p of Object.values(pickers)) p.clear();
+    }
+    async function readCurrent() {
+      resetMessage();
+      const token = selection, p = current2();
+      const source2 = p.indexing ? null : p.files.get(sid);
+      loading = !!source2;
+      paint();
+      if (!source2) return;
+      try {
+        const text = await source2.text();
+        if (token !== selection) return;
+        const c = match(text, p.sessions);
+        if (c?.id === sid) active = c;
+        else p.files.delete(sid);
+      } catch {
+        if (token !== selection) return;
+        readFailed = true;
+        p.files.delete(sid);
+      }
+      loading = false;
+      paint();
+    }
+    toggle.onchange = () => {
+      clear();
+      if (toggle.checked && demo) {
+        current2().example(demo());
+        void readCurrent();
+      } else paint();
+    };
+    window.addEventListener("pagehide", () => {
+      toggle.checked = false;
+      clear();
+      paint();
+    });
+    function paint() {
+      const s = report2.sessions.find((x) => x.id === sid), r = s?.turns[index];
+      root.hidden = !r;
+      privateView.replaceChildren();
+      const p = current2(), codex = p.key === "codex";
+      title.textContent = t2("Conversation", "对话定位") + " · " + sid + " · " + t2("Request ", "第 ") + (index + 1) + t2("", " 次模型请求") + " · #" + r?.step;
+      if (r?.systemStarted) title.textContent += t2(" · System start", " · 系统消息启动");
+      control.textContent = t2("Show original messages", "显示对话原文");
+      toggle.disabled = !demo && location.protocol !== "file:";
+      if (toggle.disabled) control.textContent = t2("Open the local HTML file to view messages", "请在本机打开 HTML 文件查看对话");
+      controls.hidden = toggle.disabled || !!demo && !toggle.checked;
+      note.textContent = demo ? t2("Fictional messages only.", "仅展示虚构的演示消息。") : t2(
+        "The browser may say “Upload”. You can confirm. Files are read locally and never sent online.",
+        "浏览器弹窗可能显示「上传」，放心点确定，文件仅在本机读取，不会联网。"
+      );
+      for (const item of Object.values(pickers)) item.update();
+      notice.textContent = demo ? "" : t2(
+        "Choosing a file or folder turns on messages. Turn off before screen sharing to clear both sources.",
+        "选择文件或文件夹会开启原文显示。分享屏幕前请关闭开关，清空已加载的原文和文件选择。"
+      );
+      if (!toggle.checked || !s || !r) return;
+      const c = active;
+      if (loading || p.indexing) notice.textContent = t2("Matching requests…", "正在匹配请求…");
+      else if (readFailed) notice.textContent = t2("Cannot read the log. Select it again.", "无法读取日志，请重新选择。");
+      else if (p.attempted && !c) notice.textContent = t2("No unique match. Choose the original main log or rescan.", "未能唯一匹配当前会话，请选择原始主日志或重新扫描。");
+      else if (c) notice.textContent = t2("Local time · Turn off before sharing your screen to clear messages and file selections.", "本地时间 · 分享屏幕前请关闭开关，清空原文和文件选择。");
+      if (!c || loading) return;
+      const frame2 = c.frames[index], prev = c.frames[index - 1], prior = s.turns[index - 1];
+      const add = (tag, text) => {
+        const el = document.createElement(tag);
+        el.textContent = text;
+        privateView.append(el);
+        return el;
+      };
+      add("style", "h3{font-size:16px;margin:10px 0}p{margin:6px 0;color:#466064}pre{font:inherit;line-height:1.7;white-space:pre-wrap;overflow-wrap:anywhere;max-height:15em;overflow:auto;background:#eef7f5;border-radius:10px;padding:14px;margin:8px 0 16px} small{display:block;margin:8px 0;color:#53696d}");
+      function message(name, m) {
+        if (!m) {
+          add("p", name + t2(" · Unknown", " · 无法确认"));
+          return;
+        }
+        add("p", name + " · " + t2("Message ", "第 ") + m.number + t2("", " 条消息") + " · #" + m.step + " · " + localTime(m.time) + (m.truncated ? t2(" · Truncated", " · 已截断") : ""));
+        add("pre", m.text || t2("No message text available.", "没有可用的消息正文。")).tabIndex = 0;
+      }
+      if (codex) {
+        if (frame2.gap) {
+          add("p", t2("Cannot confirm message ownership for this request.", "无法确认本次请求的消息归属。"));
+          return;
+        }
+        message(t2("User question", "用户提问"), frame2.prompt);
+        for (const call of r.calls) add("small", t2("Tool call · ", "工具调用 · ") + label2(call.category));
+        if (frame2.answer) message(frame2.commentary ? t2("Progress update", "进度说明") : t2("Final answer", "最终回答"), frame2.answer);
+        else add("p", t2("No confirmed visible reply for this request.", "本次请求没有可确认的可见回答。"));
+        return;
+      }
+      const first = c.first?.text;
+      add("h3", r.systemStarted ? t2("Started with a system message", "会话由系统消息启动") : first ? t2("Opening message · ", "首条消息 · ") + first.slice(0, 72) + (first.length > 72 ? "…" : "") : t2("Opening message unavailable", "首条消息无法确认"));
+      if (prior) {
+        if (!prior.systemStarted) message(t2("Previous request followed", "上次请求对应的提问"), prev.prompt);
+        add("p", "#" + prior.step + " · " + localTime(prior.time) + " · " + t2("Previous model request", "上次模型请求"));
+        for (const call of prior.calls) add("small", t2("Tool call · ", "工具调用 · ") + label2(call.category) + (call.file ? " " + call.file : ""));
+      }
+      if (frame2.gap) add("p", t2("Missing steps. The sequence may be incomplete.", "存在日志断点，期间操作可能不完整。"));
+      for (const event of frame2.events) {
+        if (event.message) {
+          message(event.message === frame2.prompt ? t2("Current request followed", "本次请求对应的提问") : t2("Intervening message", "期间提问"), event.message);
+        } else {
+          const name = { result: t2("Tool result", "工具返回"), system: t2("System event", "系统事件"), compression: t2("Context compression", "上下文压缩"), other: t2("Other event", "其他事件"), user: "" };
+          add("small", "#" + event.step + " · " + localTime(event.time) + " · " + name[event.kind]);
+        }
+      }
+      if (r.systemStarted) add("p", t2("This request preceded the first user question.", "这次请求发生时，还没有用户提问。"));
+      else if (!frame2.prompt) add("p", t2("No confirmed prompt for this request.", "无法确认本次请求对应的提问。"));
+      else if (frame2.prompt === prev?.prompt) add("p", t2("No new message. The model continued the same task.", "期间没有新提问，模型继续处理上一条消息。"));
+      add("p", "#" + r.step + " · " + localTime(r.time) + " · " + t2("Current model request", "本次模型请求"));
+      for (const call of r.calls) add("small", t2("Requested tool · ", "本次请求调用 · ") + label2(call.category) + (call.file ? " " + call.file : ""));
+    }
+    function show(id, i) {
+      const changed = sid !== id;
+      sid = id;
+      index = i;
+      if (changed) void readCurrent();
+      else paint();
+    }
+    show.focusPicker = () => {
+      const p = current2();
+      const target = !demo && !toggle.disabled && !p.files.get(sid) ? p.button : toggle;
+      target.focus();
+    };
+    return show;
+  }
+
+  // src/conversation.ts
+  function matchConversation(text, sessions, includeMessages = true) {
+    function codex() {
+      const candidates = sessions.filter((s3) => s3.source === "codex" && s3.turns.length > 0);
+      if (!candidates.length) return null;
+      const frames2 = [];
+      const stamp = (v) => typeof v === "string" && Number.isFinite(Date.parse(v)) ? new Date(v).toISOString() : null;
+      const snapshots = /* @__PURE__ */ new Set();
+      let task = null, start = 0, step = 0, number2 = 0, index = 0;
+      let prompt2 = null, answer = null, visible = false, conflict = false;
+      let phase = "", model = "", record = null;
+      function clearResponse() {
+        record = null;
+        phase = "";
+        answer = null;
+        visible = conflict = false;
+      }
+      const fields = ["input_tokens", "cached_input_tokens", "output_tokens", "reasoning_output_tokens", "total_tokens"];
+      for (const line of text.split(/\r?\n/)) {
+        if (!line.trim()) continue;
+        if (candidates.every((s3) => s3.turns.length <= index)) break;
+        step++;
+        let row;
+        try {
+          row = JSON.parse(line);
+        } catch {
+          return null;
+        }
+        const p = row?.payload;
+        if (!p || typeof p !== "object" || step === 1 !== (row.type === "session_meta")) return null;
+        if ([p.status, row.status].some((status) => status !== void 0 && status !== "completed")) {
+          task = null;
+          prompt2 = null;
+          clearResponse();
+          continue;
+        }
+        const time = stamp(row.timestamp);
+        if (row.type === "event_msg" && p.type === "task_started") {
+          start = step;
+          task = typeof p.turn_id === "string" && p.turn_id ? p.turn_id : null;
+          prompt2 = null;
+          model = "";
+          clearResponse();
+        } else if (row.type === "event_msg" && (p.type === "turn_aborted" || p.type === "task_complete")) {
+          task = null;
+          prompt2 = null;
+          clearResponse();
+        } else if (row.type === "turn_context") {
+          model = p.model;
+        } else if (includeMessages && row.type === "event_msg" && p.type === "item_completed" && task) {
+          const item = p.item;
+          if (item?.type !== "UserMessage" && item?.type !== "AgentMessage") continue;
+          if (p.turn_id !== task) {
+            task = null;
+            prompt2 = null;
+            clearResponse();
+            continue;
+          }
+          const user = item.type === "UserMessage";
+          const parts = Array.isArray(item.content) ? item.content.filter((x) => x && typeof x === "object" && "type" in x && x.type === (user ? "text" : "Text")) : [];
+          const body = parts.length === 1 && typeof parts[0].text === "string" ? parts[0].text : "";
+          const msg = body ? { step, time, number: ++number2, text: body, truncated: false } : null;
+          if (user) {
+            if (record || answer) conflict = true;
+            prompt2 = typeof item.client_id === "string" && item.client_id ? msg : null;
+          } else {
+            if (answer || record) conflict = true;
+            answer = msg;
+            phase = item.phase;
+          }
+        } else if (includeMessages && row.type === "response_item" && p.type === "message" && p.role === "assistant") {
+          const part = Array.isArray(p.content) && p.content.length === 1 ? p.content[0] : null;
+          if (visible || record || !answer || p.status !== "completed" || p.phase !== phase || part?.type !== "output_text" || part.text !== answer.text) conflict = true;
+          visible = true;
+        } else if (row.type === "token_usage_record") {
+          if (record || !task || p.turn_id !== task) conflict = true;
+          record = p.usage;
+          model = p.model ?? model;
+        } else if (row.type === "event_msg" && p.type === "token_count") {
+          const a = p.info?.last_token_usage, b = p.info?.total_token_usage;
+          if (!a || !b) {
+            task = null;
+            prompt2 = null;
+            clearResponse();
+            continue;
+          }
+          const key = JSON.stringify(fields.map((k) => [a[k], b[k]]));
+          if (snapshots.has(key)) continue;
+          snapshots.add(key);
+          const linked = task && record && fields.every((k) => a[k] === record?.[k]);
+          for (let j = candidates.length - 1; j >= 0; j--) {
+            const turn = candidates[j].turns[index];
+            if (!turn) continue;
+            if (turn.step !== step || !time || turn.time !== time || turn.status !== "done" || typeof model !== "string" || turn.model === "unknown" || turn.model !== model.toLowerCase() || turn.cacheRead !== a.cached_input_tokens || turn.uncachedInput !== a.input_tokens - a.cached_input_tokens || turn.output !== a.output_tokens || turn.reasoning !== a.reasoning_output_tokens || a.total_tokens !== a.input_tokens + a.output_tokens || turn.promptStep != null && turn.promptStep !== start) candidates.splice(j, 1);
+          }
+          if (includeMessages) {
+            const ok = !!linked && !conflict;
+            const reply = ok && visible && answer && (phase === "commentary" || phase === "final_answer") ? answer : null;
+            frames2.push({ prompt: ok ? prompt2 : null, answer: reply, commentary: phase === "commentary", events: [], gap: !ok });
+          }
+          index++;
+          clearResponse();
+        }
+      }
+      const matches2 = candidates.filter((s3) => s3.turns.length <= index);
+      if (matches2.length !== 1) return null;
+      const s2 = matches2[0];
+      if (includeMessages) s2.turns.forEach((t2, i) => {
+        if (t2.promptStep == null) frames2[i] = { prompt: null, events: [], gap: true };
+      });
+      return { id: s2.id, first: null, frames: frames2.slice(0, s2.turns.length) };
+    }
+    if (sessions.some((s2) => s2.source === "codex")) {
+      const firstLine = text.match(/^[^\S\n]*\S.*$/m)?.[0];
+      if (firstLine) {
+        try {
+          if (JSON.parse(firstLine)?.type === "session_meta") return codex();
+        } catch {
+          return null;
+        }
+      }
+    }
+    if (sessions.every((s2) => s2.source === "codex")) return null;
+    const frames = [];
+    const requests = [];
+    let first = null, prompt = null, events = [];
+    let previous = -1, number = 0, gap = false;
+    const count = (v) => typeof v === "number" && Number.isSafeInteger(v) && v >= 0 ? v : null;
+    for (const line of text.split(/\r?\n/)) {
+      if (!line.trim()) continue;
+      let row;
+      try {
+        row = JSON.parse(line);
+      } catch {
+        gap = true;
+        prompt = null;
+        continue;
+      }
+      const step = count(row?.step_index);
+      if (step === null) {
+        gap = true;
+        prompt = null;
+        continue;
+      }
+      if (step <= previous) return null;
+      if (step !== previous + 1) {
+        gap = true;
+        prompt = null;
+      }
+      previous = step;
+      const stamp = typeof row.created_at === "string" ? Date.parse(row.created_at) : NaN;
+      const time = Number.isFinite(stamp) ? new Date(stamp).toISOString() : null;
+      if (row.type === "PLANNER_RESPONSE" && row.source === "MODEL") {
+        const status = row.status === "DONE" ? "done" : row.status === "ERROR" || row.status === "FAILED" ? "failed" : row.status === "CANCELED" || row.status === "CANCELLED" ? "cancelled" : "unknown";
+        requests.push({ step, time, status, uncachedInput: count(row.input_tokens), cacheRead: count(row.cache_read_tokens) });
+        if (includeMessages) frames.push({ prompt, events, gap });
+        events = [];
+        gap = false;
+      } else if (!includeMessages) continue;
+      else if (row.type === "USER_INPUT" && row.source === "USER_EXPLICIT") {
+        const raw = typeof row.content === "string" ? row.content : "";
+        const body = raw.split(/<ADDITIONAL_METADATA\b/i, 1)[0].replace(/^\s*<USER_REQUEST>\s*/i, "").split(/<\/USER_REQUEST>/i, 1)[0].trim();
+        prompt = { step, time, number: ++number, text: body, truncated: Array.isArray(row.truncated_fields) && row.truncated_fields.includes("content") };
+        if (!first && frames.length === 0 && !gap) first = prompt;
+        events.push({ kind: "user", step, time, message: prompt });
+      } else {
+        const kind = row.source === "MODEL" && row.type === "GENERIC" ? "result" : row.source !== "SYSTEM" ? "other" : ["COMPRESSION", "CONTEXT_COMPRESSION"].includes(row.type) ? "compression" : "system";
+        events.push({ kind, step, time });
+      }
+    }
+    const matches = sessions.filter((s2) => s2.source !== "codex" && s2.turns.length <= requests.length && s2.turns.some((x) => x.time) && s2.turns.every((turn, i) => {
+      const r = requests[i];
+      return turn.step === r.step && turn.time === r.time && turn.status === r.status && turn.uncachedInput === r.uncachedInput && turn.cacheRead === r.cacheRead;
+    }));
+    if (matches.length !== 1) return null;
+    const s = matches[0];
+    return { id: s.id, first, frames: frames.slice(0, s.turns.length) };
+  }
+
+  // src/demo.ts
+  function demoLogs() {
+    const event = (step_index, type, extra = {}) => ({
+      step_index,
+      type,
+      source: type === "USER_INPUT" ? "USER_EXPLICIT" : type === "COMPRESSION" ? "SYSTEM" : "MODEL",
+      status: "DONE",
+      created_at: new Date(Date.UTC(2026, 4, 15, 10, 0, step_index * 20)).toISOString(),
+      ...extra
+    });
+    const turn = (step, input_tokens, cache_read_tokens, ...tool_calls) => event(step, "PLANNER_RESPONSE", { model: "gemini-4-hydrogen-medium", input_tokens, cache_read_tokens, output_tokens: 240, tool_calls });
+    const read = { name: "read_file", args: { Path: "/demo/example.ts", StartLine: 1, EndLine: 80 } };
+    const command = { name: "run_command", args: {} };
+    const result = (step, content) => event(step, "GENERIC", { content });
+    const sample = "example line\n".repeat(80);
+    return [
+      [
+        event(0, "USER_INPUT", { content: "Review the example module." }),
+        turn(1, 20941, 0, { ...read, id: "first" }),
+        { ...result(2, sample), tool_call_id: "first" },
+        ...Array.from({ length: 18 }, (_, i) => event(i + 3, "CHECKPOINT", { source: "SYSTEM" })),
+        turn(21, 2147, 26165, { ...read, id: "second" }),
+        { ...result(22, sample), tool_call_id: "second" },
+        turn(23, 2437, 26263, command),
+        result(24, "output".repeat(400)),
+        turn(25, 4074, 28617),
+        event(26, "USER_INPUT", { content: "Which lines need changes?" }),
+        turn(27, 2494, 30642),
+        event(28, "USER_INPUT", { content: "Can you verify the fix?" }),
+        turn(29, 33804, 0, read, command),
+        result(30, "a".repeat(300)),
+        result(31, "b".repeat(500)),
+        turn(32, 920, 32900)
+      ],
+      [
+        event(0, "USER_INPUT", { content: "Check the sample build output." }),
+        turn(1, 3e3, 1e4, command),
+        result(2, "x".repeat(4e4)),
+        turn(3, 11e3, 12100),
+        turn(4, 800, 22600),
+        turn(5, 920, 23200),
+        event(6, "COMPRESSION"),
+        turn(7, 7e3, 0)
+      ]
+    ].map((rows) => rows.map((row) => JSON.stringify(row)));
+  }
+
+  // src/browser/messages.ts
+  var showConversation = conversationView(full, matchConversation, t, label, true ? demoLogs : null);
+
+  // src/recommendations.ts
+  function recommend(sessions, chinese) {
+    const t2 = (en, zh) => chinese ? zh : en;
+    const num2 = (value) => value.toLocaleString("en-US");
+    const groups = /* @__PURE__ */ new Map();
+    for (const { id, findings: findings2 } of sessions) for (const sample of findings2) {
+      let hit2 = function(kind, value = 0) {
+        if (!groups.has(kind)) groups.set(kind, []);
+        groups.get(kind).push({ sample, id, value });
+      };
+      var hit = hit2;
+      const e = sample.evidence;
+      switch (sample.rule) {
+        case "drop":
+          hit2(!e.highImpact || e.seconds == null ? "check" : Number(e.seconds) > 300 ? "idle" : Number(e.seconds) < 60 ? "drop" : "mediumGap", Number(e.uncachedDelta ?? 0));
+          break;
+        case "startup":
+          if (Number(e.samples) >= 10 && Number(e.median) > 0 && Number(e.total) >= 1.5 * Number(e.median))
+            hit2("startup", Math.round((Number(e.total) / Number(e.median) - 1) * 100));
+          break;
+        case "suspectedDuplicate":
+          hit2("suspectedDuplicate", Number(e.overlapLines ?? 0));
+          break;
+        case "duplicate":
+          if (e.attribution === "exact") hit2("duplicate", e.whole ? Number.MAX_SAFE_INTEGER : Number(e.overlapLines ?? 0));
+          break;
+        case "uncertain":
+          if (e.attribution === "unattributed") hit2("review", e.start != null && e.end != null ? Number(e.end) - Number(e.start) + 1 : 0);
+          break;
+        case "carry": {
+          if (e.truncated) break;
+          const group = e.attribution === "unattributed";
+          if (Number(e.estimate) >= 1e4) hit2(group ? "groupOutput" : "output", Number(e.estimate));
+          if (Number(e.carry) >= 3e4 && Number(e.requests) >= 3) hit2(group ? "groupCarry" : "carry", Number(e.carry));
+        }
+      }
+    }
+    function describe(kind, n) {
+      switch (kind) {
+        case "drop":
+          return [
+            t2("Investigate short-gap cache drops", "排查短间隔高影响缓存骤降"),
+            t2("Largest uncached increase +" + n + " tokens", "未缓存输入最大增量 +" + n + " Token"),
+            t2("Compare the gap and tool output before the drop. Check uncached input again on a similar run.", "核对骤降前的请求间隔和工具输出，再用相似任务对比未缓存输入。"),
+            t2("Keep shared instructions stable during a task. Append changing details only when needed.", "同一任务中保持公共指令稳定，按需补充变化的信息。")
+          ];
+        case "mediumGap":
+          return [
+            t2("Cache drops after 1–5 minutes", "间隔 1–5 分钟的缓存骤降"),
+            t2("Largest uncached increase +", "未缓存输入最大增量 +") + n + " Token",
+            t2("Compare similar requests at different intervals.", "对比同类请求在不同间隔下的缓存表现。"),
+            ""
+          ];
+        case "idle":
+          return [
+            t2("Possible cache rebuild after inactivity", "长间隔后可能重建缓存"),
+            t2("More than five minutes between requests", "请求间隔超过 5 分钟"),
+            t2("A long gap alone cannot confirm expiry. Check for a pause before changing instructions.", "先核对是否暂停过任务。仅凭间隔无法确认缓存过期，无需据此修改指令。"),
+            ""
+          ];
+        case "groupOutput":
+          return [
+            t2("Large output in a request group", "请求组返回量较大"),
+            t2("Largest unattributed group total ≈ ", "未归属返回合计最高约 ") + n + " Token",
+            t2("Review the group before narrowing any tool output. Individual calls are unknown.", "无法确定对应工具。先检查该组调用，再决定哪些输出可以缩减。"),
+            ""
+          ];
+        case "groupCarry":
+          return [
+            t2("Potential carry from a request group", "请求组潜在携带量较高"),
+            t2("Peak unattributed group estimate ≈ " + n + " token·requests", "未归属返回合计估算峰值约 " + n + " Token·次"),
+            t2("Review the group. Retention and individual calls are unknown.", "核对该组返回，无法确定具体工具或实际保留量。"),
+            ""
+          ];
+        case "output":
+          return [
+            t2("Trim long tool output", "精简过长的工具输出"),
+            t2("Largest result ≈ " + n + " tokens", "最长返回约 " + n + " Token"),
+            t2("Filter for the relevant lines, then compare result lengths on the next run.", "先筛选相关行，再比较下次执行时的返回字符数。"),
+            t2("Filter large outputs by keyword or line range. Expand only if the result lacks needed context.", "对长输出先按关键词或行号筛选，信息不足时再扩大范围。")
+          ];
+        case "startup":
+          return [
+            t2("Review startup context", "检查首轮上下文"),
+            t2("Largest increase over peer median +", "相对同类首轮中位数最高 +") + n + "%",
+            t2("Review default instructions and skills. Retest with the same model and cache state.", "检查默认加载的项目指令和技能，在同模型、同缓存启动状态下复测。"),
+            t2("Keep mandatory instructions active. Load optional task guides only when relevant.", "始终保留必需指令，仅在任务相关时加载可选指南。")
+          ];
+        case "carry":
+          return [
+            t2("Reduce long-lived context", "减少长期携带的上下文"),
+            t2("Peak estimate ≈ " + n + " token·requests", "估算峰值约 " + n + " Token·次"),
+            t2("Summarize completed stages and compare estimated carry after rerunning.", "阶段完成后提炼结论，复测潜在携带量。"),
+            t2("At task boundaries, summarize decisions and open work instead of repeating full tool output.", "任务分阶段时，概括关键决策和待办事项，避免重复粘贴完整工具输出。")
+          ];
+        case "suspectedDuplicate":
+          return [
+            t2("Check possible repeat reads", "核对疑似重复读取"),
+            t2("Matching content and range, inferred pairing", "范围和内容一致，调用归属来自推断"),
+            t2("Check the pairing and any intervening edits before reusing the text.", "先核对调用归属和中间的修改，再决定是否复用。"),
+            ""
+          ];
+        case "duplicate":
+          return [
+            t2("Reuse unchanged reads", "复用未变化的读取结果"),
+            t2("Identical ranges and complete contents", "读取范围和完整内容均相同"),
+            t2("Reuse available lines and compare repeat counts after edits.", "优先复用仍在上下文中的内容，复测重复次数。"),
+            t2("Reuse available, unchanged file content. Recheck relevant lines after edits or context loss.", "复用仍可用且未变更的文件内容，修改后或上下文丢失时重新核对相关行。")
+          ];
+        case "check":
+          return [
+            t2("Check cache transitions", "核对缓存变化"),
+            t2("Cache reads fell by at least half", "缓存读取下降至少一半"),
+            t2("Check model switches, input shrinkage and timing before changing your workflow.", "先检查模型切换、输入缩减和时间间隔，再判断是否需要调整。"),
+            ""
+          ];
+        default:
+          return [
+            t2("Verify read attribution", "核对读取归属"),
+            t2("Read attempts without a unique result", "读取调用无法唯一匹配返回"),
+            t2("Check call IDs and result counts.", "核对调用 ID 和返回数量。"),
+            ""
+          ];
+      }
+    }
+    function representatives(kind, hits) {
+      const frequency = /* @__PURE__ */ new Map();
+      for (const h of hits) frequency.set(h.id, (frequency.get(h.id) ?? 0) + 1);
+      const chosen = /* @__PURE__ */ new Set(), seen = /* @__PURE__ */ new Set();
+      const examples = [];
+      function pick(reason, score) {
+        if (examples.length >= 5) return;
+        let best, rank = -Infinity;
+        for (const h of hits) {
+          if (chosen.has(h.sample)) continue;
+          const n = score(h);
+          if (!Number.isFinite(n)) continue;
+          if (!best || (seen.has(best.id) !== seen.has(h.id) ? !seen.has(h.id) : n > rank)) {
+            best = h;
+            rank = n;
+          }
+        }
+        if (!best) return;
+        chosen.add(best.sample);
+        seen.add(best.id);
+        examples.push({ ...best, reason });
+      }
+      const impact = (h) => h.value;
+      const field = (key) => (h) => {
+        const n = h.sample.evidence[key];
+        return typeof n === "number" ? n : NaN;
+      };
+      pick(t2("Primary example", "首选案例"), impact);
+      if (["drop", "check", "mediumGap", "idle"].includes(kind)) {
+        pick(t2("Cache hit rate decline", "命中率降幅"), ({ sample: { evidence: e } }) => {
+          if (!(Number(e.beforeTotal) > 0 && Number(e.total) > 0)) return NaN;
+          const loss = Number(e.beforeCache) / Number(e.beforeTotal) - Number(e.cacheRead) / Number(e.total);
+          return loss > 0 ? loss : NaN;
+        });
+        const seconds = field("seconds");
+        pick(t2("Shorter interval", "较短请求间隔"), (h) => -seconds(h));
+        pick(t2("Longer interval", "较长请求间隔"), seconds);
+      } else if (["carry", "output", "groupCarry", "groupOutput"].includes(kind)) {
+        pick(t2("Later requests", "后续请求数"), field("requests"));
+        pick(t2("Estimated carry", "潜在携带量"), field("carry"));
+        pick(t2("Output size", "工具返回量"), field("estimate"));
+      } else if (kind === "startup") {
+        pick(t2("First input size", "首轮输入量"), field("total"));
+        pick(t2("Peer sample size", "同类样本量"), field("samples"));
+      } else {
+        pick(t2("Whole file", "整文件读取"), (h) => h.sample.evidence.whole ? 1 : NaN);
+        pick(t2("Nearby reads", "相邻读取"), (h) => h.sample.previous == null ? NaN : h.sample.previous - h.sample.step);
+      }
+      pick(t2("Frequent findings", "同类发现频繁"), (h) => frequency.get(h.id) > 1 ? frequency.get(h.id) : NaN);
+      for (let i = examples.length; i < Math.min(5, hits.length); i++) pick(t2("Additional example", "补充案例"), impact);
+      return { examples, sessionCount: frequency.size };
+    }
+    function card(kind, hits) {
+      const { id, sample, value } = hits.reduce((a, b) => b.value > a.value ? b : a);
+      const [title, metric, action, rule] = describe(kind, num2(value));
+      const priority = ["drop", "output", "groupOutput"].includes(kind) ? 0 : rule || kind === "mediumGap" || kind === "groupCarry" ? 1 : 2;
+      return { kind, id, sample, count: hits.length, priority, title, metric, action, rule: rule ? "- " + rule : "", ...representatives(kind, hits) };
+    }
+    const items = Array.from(groups, ([kind, hits]) => card(kind, hits));
+    const compare = (a, b) => a.priority - b.priority || b.count - a.count || a.kind.localeCompare(b.kind, "en");
+    const eligible = items.filter((x) => x.rule).sort(compare);
+    const counts = eligible.map(({ kind, count }) => ({ kind, count }));
+    const rules = eligible.map((x) => x.rule);
+    const output = items.find((i) => i.kind === "output");
+    const carry = items.find((i) => i.kind === "carry");
+    if (output && carry && output.sample === carry.sample && output.id === carry.id) {
+      output.title = t2("Trim large, long-lived output", "精简长期携带的大段输出");
+      output.metric += " · " + carry.metric;
+      output.action += " " + carry.action;
+      output.rule += "\n" + carry.rule;
+      const remaining = groups.get("carry").filter((h) => Number(h.sample.evidence.estimate) < 1e4);
+      if (remaining.length) Object.assign(carry, card("carry", remaining));
+      else items.splice(items.indexOf(carry), 1);
+    }
+    const markdown = rules.length ? t2("## Context usage guidelines", "## 上下文使用规范") + "\n\n" + rules.join("\n") + "\n" : "";
+    items.sort(compare);
+    const categories = {
+      drop: t2("Less input reused within a minute", "一分钟内复用量明显下降"),
+      output: t2("Long results", "单次返回内容较多"),
+      carry: t2("Long results followed by several requests", "长结果后还有多次请求"),
+      duplicate: t2("Identical reads", "相同范围和内容的重复读取"),
+      startup: t2("Large first inputs", "首轮输入较多")
+    };
+    const summary = counts.map((i) => "- " + categories[i.kind] + t2(": " + i.count, "：" + i.count + " 次"));
+    const review = summary.length ? [
+      t2("Read only this round. Do not modify any files.", "本轮只读不改文件。"),
+      t2(
+        "Find the applicable project rules file. If you cannot find it, stop and ask me where it is.",
+        "请先查找适用的项目规则文件。找不到就停下，问我文件在哪里。"
+      ),
+      t2("[Report summary start]", "【报告摘要开始】"),
+      ...summary,
+      t2("[Report summary end]", "【报告摘要结束】"),
+      t2(
+        "Compare these anonymous counts with the existing rules. Do not guess causes or estimate costs or savings.",
+        "请对照现有规则审阅这些匿名统计。不要猜测原因，也不要估算金额或节省比例。"
+      ),
+      t2(
+        "If evidence is limited or the rules already cover this, say “No rule needed” and explain why.",
+        "如果证据不足或已有规则覆盖，可以回答「无需入规」并说明理由。"
+      ),
+      t2(
+        "Only if needed, propose 1–3 small, local diffs. Explain when each applies and its trade-offs. Preserve safety and testing requirements. Do not apply the changes.",
+        "确有必要时，只给 1～3 条局部 diff，逐条说明适用场景和代价。保留安全和测试要求，不要执行修改。"
+      )
+    ].join("\n") : "";
+    return { items, markdown, review };
+  }
+
+  // src/guide.ts
+  function guide(kind, sample, zh, compressed = false) {
+    const t2 = (en, cn) => zh ? cn : en;
+    const e = sample.evidence;
+    const n = (v) => v.toLocaleString("en-US", { maximumFractionDigits: 1 });
+    function entry(title, clue, action, prompt, steps) {
+      const reasons = {
+        drop: t2("When less input is reused, more may need processing again.", "复用得少了，可能就要重新处理更多内容。"),
+        mediumGap: t2("Comparing similar tasks can show whether this happens often.", "对照几次相似任务，就能看出这种变化是否常见。"),
+        idle: t2("A pause between tasks can be routine.", "换任务或中途休息时，间隔长很常见。"),
+        check: t2("A smaller request may simply have less to reuse.", "如果这次提问更短，可复用的内容也可能更少。"),
+        startup: t2("Background added to every chat can make even small tasks start with a lot of text.", "每次都带上的背景资料，做小任务时也要一起处理。"),
+        output: t2("Key details can be hard to spot in a long result.", "内容太多，关键几行容易被淹没。"),
+        groupOutput: t2("A few relevant lines may be enough to answer the question.", "回答这个问题，可能只需要其中几行。"),
+        carry: t2("Repeating the full result can make later requests longer.", "如果每次都带上全文，后续请求就会变长。"),
+        groupCarry: t2("Repeating the whole group can make later requests longer.", "如果反复带上整组内容，后续请求就会变长。"),
+        suspectedDuplicate: t2("If the file is unchanged, another read may add little.", "文件没变时，重复读取可能得不到新信息。"),
+        duplicate: t2("Reading unchanged text again may add little information.", "内容没变时，再读一遍可能得不到新信息。"),
+        review: t2("These records alone cannot establish a repeat read.", "只看这些记录，还分不清是不是重复读取。")
+      };
+      return { title, clue, why: reasons[kind], action, prompt, steps };
+    }
+    if (["drop", "check", "idle", "mediumGap"].includes(kind)) {
+      const clues = [];
+      const before = Number(e.beforeTotal), after = Number(e.total);
+      if (before > 0 && after > 0 && e.beforeCache != null && e.cacheRead != null) {
+        const a = n(100 * Number(e.beforeCache) / before), b = n(100 * Number(e.cacheRead) / after);
+        clues.push(t2("Input reused from earlier work went from " + a + "% to " + b + "%.", "输入中可直接复用的比例从 " + a + "% 变为 " + b + "%。"));
+        if (kind === "drop" && Number(e.baseline) > 0) {
+          const multiple = (after - Number(e.cacheRead)) / Number(e.baseline);
+          if (multiple >= 2) clues.push(t2("The remaining input was " + n(multiple) + " times the earlier typical amount.", "这次需要重新处理的输入量是此前通常水平的 " + n(multiple) + " 倍。"));
+        }
+      }
+      if (e.modelChanged) clues.push(t2("The model changed.", "两次请求使用了不同的模型。"));
+      if (compressed) clues.push(t2("The log records conversation compression.", "记录显示期间发生了对话压缩。"));
+      if (e.shrink) clues.push(t2("The input shrank by over 40%.", "这次输入量减少了四成以上。"));
+      if (typeof e.seconds === "number") {
+        const s = e.seconds;
+        const gap = s >= 3600 ? n(s / 3600) + t2(" hours", " 小时") : s >= 60 ? n(s / 60) + t2(" minutes", " 分钟") : n(s) + t2(" seconds", " 秒");
+        clues.push(t2("Time between requests was " + gap + ".", "两次请求相隔 " + gap + "。"));
+      }
+      return entry(
+        kind === "idle" ? t2("Less reuse after a long pause", "长间隔后缓存复用减少") : kind === "mediumGap" ? t2("Less reuse after 1–5 minutes", "间隔 1–5 分钟后缓存复用减少") : kind === "drop" ? t2("Less reuse within a minute", "不到一分钟，复用的内容少了很多") : t2("AI reused less of the previous input", "AI 复用的旧内容变少了"),
+        clues.join(zh ? "" : " ") || t2("Less text came from the cache.", "这次直接复用的内容比上次少。"),
+        e.modelChanged ? t2("Check whether you meant to switch models. For a comparison, keep the same model.", "先看当时是否需要换模型。继续同一任务时，可以先沿用原来的模型。") : compressed ? t2("Save a short progress note to continue after compression.", "把进度和关键决定整理成一段交接说明，方便压缩后接着做。") : e.shrink ? t2("Check whether you started a smaller task. If so, keep going.", "看看当时是否换成了更小的任务。若是，继续当前操作即可。") : kind === "idle" ? t2("Check whether you paused the task.", "先确认是否暂停过任务。如果是，可以先不调整。") : kind !== "drop" ? t2("Compare similar requests before changing instructions.", "先比较同类请求的间隔和输入变化，再判断是否需要调整。") : t2("Keep project instructions stable during one task. Send just the changes in your next message.", "同一任务中尽量保留原来的项目规则。追问时只写新增要求。"),
+        t2("Summarize our goal, completed work, key decisions and the next step in a short handoff. Omit full logs and secrets.", "请简要整理当前目标、已完成的工作、关键决定和下一步，写成一段可直接交接的说明。省略完整日志和敏感信息。"),
+        [
+          t2("Open the conversation at this step and compare the two requests.", "点「查看当时的对话」，对照前后两次提问。"),
+          t2("If you pasted the same background twice, send just the new requirement next time.", "如果两次都粘贴了相同背景，下次只补充变化的部分。"),
+          t2("When starting a new conversation, paste a short handoff first.", "需要换对话时，先让 AI 总结进度，再把摘要贴到新对话。")
+        ]
+      );
+    }
+    if (kind === "startup") return entry(
+      t2("The first request was larger than usual", "第一轮输入比平时多"),
+      t2(
+        "The first request used " + n(Number(e.total) / Number(e.median)) + " times the typical input across " + n(Number(e.samples)) + " similar sessions.",
+        "首轮输入量是 " + n(Number(e.samples)) + " 个同类会话中位数的 " + n(Number(e.total) / Number(e.median)) + " 倍。"
+      ),
+      t2("Check which instructions load automatically. Keep task-specific guides for when you need them.", "先检查每次对话都会加载的规则，把偶尔才用的教程改成按需读取。"),
+      t2("Review the project instructions. List repeated sections and guides that could load on demand. Preserve safety and testing requirements. Show a proposal before editing.", "请帮我检查项目规则，列出重复段落和适合按需读取的教程，保留安全与测试要求。先给精简方案，等我确认再修改。"),
+      [t2("Open the project instructions in your editor.", "在编辑器中打开项目规则文件。"), t2("Ask AI to flag repeated instructions.", "请 AI 标出重复的要求。"), t2("Review which examples could load on demand.", "核对哪些示例适合按需读取。")]
+    );
+    if (kind === "groupOutput" || kind === "groupCarry") {
+      const carry = kind === "groupCarry";
+      return entry(
+        carry ? t2("Group output may affect later requests", "这组输出可能影响后续请求") : t2("A group returned a lot of text", "这组工具返回的内容较多"),
+        t2("The group returned " + n(Number(e.chars)) + " visible characters in total.", "这组结果合计有 " + n(Number(e.chars)) + " 个可见字符。") + (carry ? t2(" Another " + n(Number(e.requests)) + " requests followed.", "同一段对话里，后面还有 " + n(Number(e.requests)) + " 次请求。") : ""),
+        carry ? t2("Summarize the group before moving on.", "先总结这组结果，再继续下一步。") : t2("Search for a keyword and check the matching lines first.", "先找关键词，只看命中位置附近的几行。"),
+        t2("Review the results as a group. Do not infer individual sources or propose project rules.", "请整体审阅这组结果，不要猜测具体来源，也不要提出项目规则。"),
+        [t2("Open the step.", "打开对应步骤。"), t2("Compare the calls and their results.", "核对组内调用和返回。"), t2("Retest with a narrower query.", "缩小查询范围后复测。")]
+      );
+    }
+    if (kind === "output" || kind === "carry") {
+      const carry = kind === "carry";
+      return entry(
+        carry ? t2("Several requests followed a long result", "长结果后还有多次请求") : t2("A tool returned a lot of text at once", "AI 一次取回了大量内容"),
+        t2("One result contained " + n(Number(e.chars)) + " visible characters.", "一次工具返回了 " + n(Number(e.chars)) + " 个可见字符。") + (carry ? t2(" Another " + n(Number(e.requests)) + " requests followed in this segment.", "同一段对话里，后面还有 " + n(Number(e.requests)) + " 次请求。") : ""),
+        carry ? t2("Ask for a short summary before moving to the next stage.", "进入下一阶段前，请 AI 把长输出整理成几条结论。") : t2("Ask for matching lines first. Expand the range as needed.", "先让 AI 搜索关键词，只读命中位置附近的几行。"),
+        carry ? t2("Summarize the results so far. Keep the key findings, relevant line numbers and remaining work. Refer to that summary instead of repeating full output.", "请把目前的长输出整理成关键结论、相关行号和待办事项。后续优先引用摘要，需要细节时再读取对应片段。") : t2("Search for the relevant keywords first. Read only nearby lines and expand as needed. Show the key excerpts and their locations.", "请先搜索与任务有关的关键词，读取命中位置附近的内容，信息不足再扩大范围。回复时只列关键片段和位置。"),
+        [t2("Locate the step that returned the long result.", "点「查看技术详情」，找到返回大段内容的步骤。"), t2("Choose a keyword such as an error message or function name.", "从任务中选一个关键词，例如报错信息或函数名。"), t2("Ask for a short excerpt and a summary of what matters.", "让 AI 只展示关键词附近的片段，并总结对任务有用的信息。")]
+      );
+    }
+    if (kind === "suspectedDuplicate") return entry(
+      t2("AI may have read the same content again", "AI 可能又读了一遍相同内容"),
+      t2("Two reads appear to cover the same range and return the same text.", "两次读取的范围和返回内容看起来都一样。"),
+      t2("Check for edits first. Reuse the earlier text if it is still available and current.", "先核对文件有没有改动。内容没变且仍可用时，优先复用。"),
+      t2("Check whether the earlier text is still current and available. Flag uncertainty and do not change files.", "请只读核对先前的内容是否仍然可用且没有变化。标出不确定之处，不修改文件。"),
+      [t2("Compare the ranges.", "对照两次读取的范围。"), t2("Check for edits.", "检查中间的改动。"), t2("Verify the pairing before reusing text.", "确认两次返回都对应这个文件，再决定是否复用。")]
+    );
+    const review = kind === "review";
+    return entry(
+      review ? t2("Some file reads need a closer look", "有些文件读取记录需要核对") : t2("AI read the same content again", "AI 重复读取了相同内容"),
+      review ? t2("The read request has no unique matching result.", "日志中的读取请求和返回内容没有一一对应。") : t2("Two reads returned identical text for the same range.", "两次读取的范围相同，返回内容也一样。"),
+      review ? t2("Check the file and line range before changing your workflow.", "先核对读取的是哪个文件、哪几行，再决定是否调整。") : t2("Reuse the earlier result when the file is unchanged and the text is still available.", "文件没改、上次内容还在时，让 AI 直接复用。"),
+      review ? t2("List the purpose and line range of each recent file read. Flag any missing evidence for me to check.", "请列出最近几次读取文件的目的和行号，把还需要我核对的地方标出来。") : t2("Reuse file content already available in this conversation. Read changed or missing sections again when needed.", "请优先使用本次对话里已有的文件内容。文件有改动或缺少信息时，再读取相关部分。"),
+      [t2("Compare the two file references and line numbers.", "对照前后两次读取的文件编号和行号。"), t2("Check for edits between reads.", "查看中间是否改过文件。"), t2("After edits, verify the changed lines first.", "有修改时，优先复查改动附近的内容。")]
+    );
+  }
+
+  // src/browser/plan.ts
+  var drafts = /* @__PURE__ */ new Map();
+  function recommendations() {
+    const box = byId("plan");
+    const scope2 = recommend(ui.single && current() ? [current()] : report.sessions, ui.chinese);
+    const { items } = scope2;
+    const markdown = ui.expert ? scope2.markdown : scope2.review;
+    if (!ui.expert) {
+      const first = items[0];
+      byId("title").textContent = first?.priority === 0 ? t("Start here — ", "建议先看这项：") + guide(first.kind, first.sample, ui.chinese).title : first?.priority === 1 ? t("A few small changes may help.", "有些地方可以顺手优化。") : t("No obvious issues in the available records.", "现有记录里没发现明显问题。");
+    }
+    const top = node("div", "", "row");
+    const filter = node("input");
+    filter.type = "checkbox";
+    filter.id = "planScope";
+    filter.checked = ui.single;
+    filter.onchange = () => {
+      ui.single = filter.checked;
+      ui.expanded = false;
+      recommendations();
+      byId("planScope").focus();
+    };
+    const choice = node("label", "", "row");
+    const caption = node("span", currentOnly());
+    caption.id = "planCaption";
+    choice.append(filter, caption);
+    const jump = node("button", t("Change conversation ↓", "换会话 ↓"), "quiet");
+    jump.onclick = () => {
+      timelineBox.open = true;
+      session.focus();
+      session.scrollIntoView({ block: "center" });
+    };
+    const generate = node("button", ui.expert ? t("Generate rules", "生成优化规则") : t("Prepare for AI review", "打包给 AI 审阅"), "active");
+    generate.id = "generate";
+    generate.disabled = !markdown;
+    generate.onclick = () => {
+      const dialog = byId("rules");
+      const text = node("pre", markdown);
+      const copy = node("button", ui.expert ? t("Copy Markdown", "复制 Markdown") : t("Copy review prompt", "复制审阅提示词"), "active");
+      copy.id = "copyRules";
+      copy.onclick = () => copyText(copy, markdown);
+      const save = node("button", t("Download .md", "下载 .md"));
+      save.id = "saveRules";
+      const note = node("p", t("Ask AI to review this first. Do not paste it directly into a project rules file (such as AGENTS.md). Nothing is sent or edited automatically.", "先交给 AI 审阅，不要直接贴进项目规则文件（如 AGENTS.md）。本工具不会自动发送或修改文件。"));
+      note.setAttribute("role", "status");
+      save.onclick = () => {
+        try {
+          const link = node("a");
+          link.href = URL.createObjectURL(new Blob([markdown], { type: "text/markdown;charset=utf-8" }));
+          link.download = ui.expert ? "agent-autopsy-rules.md" : "agent-autopsy-review.md";
+          link.click();
+          setTimeout(() => URL.revokeObjectURL(link.href), 1e4);
+        } catch {
+          note.textContent = t("Download unavailable. Copy the text manually.", "无法下载，请手动复制文本。");
+        }
+      };
+      const close = node("button", t("Close", "关闭"));
+      close.onclick = () => dialog.close();
+      const title = node("h2", ui.expert ? t("Suggested rules", "建议规则") : t("AI review prompt", "给 AI 的审阅提示词"));
+      title.id = "rulesTitle";
+      dialog.replaceChildren(title, note, text, copy, save, close);
+      dialog.showModal();
+    };
+    top.append(node("h2", ui.expert ? t("Recommended actions", "诊断结论与优化建议") : t("What to do first", "我现在应该做什么？")), choice, jump, generate);
+    box.replaceChildren(top);
+    if (!items.length) {
+      box.append(node("p", !ui.expert ? t("No suggestions for this selection. Check coverage for gaps.", "当前范围暂无建议，可展开「说明与判断依据」查看覆盖情况。") : t("No findings meet the action thresholds. Check coverage for missing data.", "没有达到建议门槛的发现。可在覆盖情况中检查数据缺口。")));
+      return;
+    }
+    if (!ui.expert) box.append(node("p", t("Try one suggestion at a time. Before changing project rules, ask AI to review the anonymous summary.", "先挑一项试试。想调整项目规则时，先把匿名摘要交给 AI 审阅。")));
+    const list = node("div", "", "actions");
+    function guidance(kind, id, sample) {
+      const turn = report.sessions.find((s) => s.id === id)?.turns.find((r) => r.step === sample.step);
+      return guide(kind, sample, ui.chinese, turn?.boundary === "compression");
+    }
+    for (const item of items.slice(0, ui.expanded ? items.length : 3)) {
+      const help = guidance(item.kind, item.id, item.sample);
+      const card = node("article", "", "priority" + item.priority);
+      const level = !ui.expert && item.kind === "suspectedDuplicate" ? t("Worth checking", "建议核对") : ui.expert ? [t("High", "高优先级"), t("Medium", "中优先级"), t("Review only", "仅复核")][item.priority] : [t("Start here", "建议先看"), t("Worth a quick adjustment", "可以顺手优化"), t("No rush", "先留着不用急")][item.priority];
+      card.append(
+        node("small", level + " · " + num(item.count) + t(item.count === 1 ? " finding" : " findings", " 项发现") + " · " + t(num(item.sessionCount) + (item.sessionCount === 1 ? " session" : " sessions"), "涉及 " + num(item.sessionCount) + " 个会话")),
+        node("h3", ui.expert ? item.title : help.title, ui.expert ? "" : "issueTitle")
+      );
+      if (ui.expert) card.append(node("div", item.metric, "clue"), node("p", item.action, "nextStep"));
+      else {
+        for (const [label2, text] of [[t("What happened", "发生了什么"), help.clue], [t("Why it matters", "为什么值得看"), help.why], [t("What to do now", "现在怎么做"), help.action]]) {
+          card.append(node("b", label2), node("p", text, "nextStep"));
+        }
+      }
+      const how = node("details", "", "how");
+      const prompt = node("textarea");
+      prompt.setAttribute("aria-label", t("Prompt for AI", "给 AI 的提示词"));
+      const key = [ui.chinese, ui.single ? item.id : source, item.kind].join("/");
+      prompt.value = drafts.get(key) ?? help.prompt;
+      prompt.rows = 4;
+      const copy = node("button", t("Copy prompt", "复制提示词"), "active copyPrompt");
+      copy.onclick = async () => {
+        if (!await copyText(copy, prompt.value)) {
+          how.open = true;
+          prompt.select();
+        }
+      };
+      prompt.oninput = () => {
+        drafts.set(key, prompt.value);
+        copy.disabled = !prompt.value.trim();
+        copy.textContent = t("Copy prompt", "复制提示词");
+      };
+      copy.disabled = !prompt.value.trim();
+      const steps = node("ol");
+      for (const step of help.steps) steps.append(node("li", step));
+      how.append(
+        node("summary", t("Edit prompt and see instructions", "编辑提示词与操作步骤")),
+        prompt,
+        node("b", t("Try it yourself", "手动调整")),
+        steps
+      );
+      if (ui.expert && item.rule) {
+        const rule = node("p", item.rule, "ruleText");
+        const save = node("button", t("Copy project rule", "复制项目规则"));
+        save.onclick = () => copyText(save, item.rule);
+        how.append(node("b", t("For future tasks", "以后也这样做")), node("p", t(
+          "Ask AI to review this before changing a project rules file (such as AGENTS.md). Do not paste it directly.",
+          "先请 AI 审阅，不要直接贴进项目规则文件（如 AGENTS.md）。"
+        )), rule, save);
+      }
+      card.append(copy, how);
+      const rest = node("details", "", "moreExamples");
+      const n = item.examples.length - 1;
+      rest.append(node("summary", t("Show " + n + " more " + (n === 1 ? "example" : "examples"), "其余 " + n + " 个代表案例")));
+      for (const [i, { id, sample, reason }] of item.examples.entries()) {
+        let locate2 = function() {
+          session.value = String(report.sessions.findIndex((s) => s.id === id));
+          caption.textContent = currentOnly();
+          ui.selected = current().turns.findIndex((r) => r.step === sample.step);
+          ui.tab = sample.rule === "drop" ? 0 : sample.rule === "carry" ? 2 : sample.rule === "startup" ? 3 : 1;
+          draw();
+          findings(sample);
+        };
+        var locate = locate2;
+        const row = node("div", "", "example");
+        const view = node("button", (ui.expert ? t("Evidence", "查看证据") : t("Technical details", "查看技术详情")) + " · " + id + " #" + sample.step + (sample.file ? " · " + sample.file : ""), "viewEvidence");
+        const chat = node("button", t("View conversation", "查看当时的对话"), "viewChat");
+        chat.onclick = () => {
+          locate2();
+          showConversation.focusPicker();
+          byId("conversation").scrollIntoView({ block: "start" });
+        };
+        view.onclick = () => {
+          diagnostics.open = true;
+          locate2();
+          byId("targetEvidence").focus();
+          byId("targetEvidence").scrollIntoView({ block: "center" });
+        };
+        const example = node("details");
+        const focus = item.kind;
+        example.append(node("summary", ui.expert ? reason + " · " + t("Plain-language example", "通俗解读") : t("How we assessed this", "说明与判断依据")));
+        example.append(explanation(explain(sample, ui.chinese, focus)));
+        if (!ui.expert) example.append(node("small", t("Counts and estimates cannot establish actual retention or billing.", "次数和估算值不能确认实际保留量，也不代表账单金额。")));
+        row.append(example, view);
+        row.append(chat);
+        (i ? rest : card).append(row);
+      }
+      if (n > 0) card.append(rest);
+      list.append(card);
+    }
+    box.append(list);
+    const bottom = node("div", "", "row");
+    if (items.length > 3) {
+      const more = node("button", ui.expanded ? t("Show top 3", "只看前三项") : t("Show all ", "查看全部 ") + items.length);
+      more.id = "moreActions";
+      more.onclick = () => {
+        ui.expanded = !ui.expanded;
+        recommendations();
+        byId("moreActions").focus();
+      };
+      bottom.append(more);
+    }
+    bottom.append(node("small", !ui.expert ? markdown ? t("Includes only anonymous categories and counts from eligible cards, even when collapsed.", "仅汇总可供规则审阅的匿名分类和次数，含折叠项。") : t("No suggestions for a rules review.", "暂无适合交给 AI 审阅的规则建议。") : markdown ? t("Only cards with a project rule are exported, including collapsed cards.", "仅导出含项目规则的卡片，包括折叠项。") : t("No rules to export.", "暂无可导出的规则。")));
+    box.append(bottom);
+  }
+
+  // src/browser/activity.ts
+  var dimension = "prompts";
+  var origin = "prompts";
+  function questionPanel() {
+    const box = byId("question");
+    box.replaceChildren();
+    box.hidden = true;
+    if (!ui.activeQuestion) return;
+    const { id, prompt } = ui.activeQuestion;
+    const s = current();
+    if (s?.id !== id) return;
+    const q = questionTrace(s, prompt);
+    if (!q) return;
+    box.hidden = false;
+    const header = node("div", "", "row");
+    const heading = node("h2", t("Question details", "提问详情") + " · " + id + " #" + prompt);
+    heading.tabIndex = -1;
+    heading.id = "questionTitle";
+    const back = node("button", t("Back to questions", "返回提问列表"));
+    back.onclick = () => {
+      ui.activeQuestion = void 0;
+      questionPanel();
+      byId("question-" + id + "-" + prompt)?.focus();
+    };
+    header.append(heading, back);
+    const stats = node("div", "", "traceStats");
+    function metric(title, value) {
+      const cell = node("div");
+      cell.append(node("small", title), node("strong", value));
+      stats.append(cell);
+    }
+    metric(t("Uncached input", "未缓存输入"), num(q.uncached));
+    metric(t("Cache read", "缓存读取"), num(q.cached));
+    metric(t("Reused", "复用比例"), rate(q.cached + q.uncached ? q.cached / (q.cached + q.uncached) : null));
+    metric(t("Measured / recorded", "可计量 / 已记录请求"), num(q.measured) + " / " + num(q.steps.length));
+    const peak = q.peak;
+    const summary = node("div", "", "traceNotes");
+    function locate(index, text) {
+      const link = node("button", text);
+      link.onclick = () => {
+        const target = byId("trace-" + index);
+        target.focus();
+        target.scrollIntoView({ block: "center" });
+      };
+      summary.append(link);
+    }
+    locate(peak.index, t("Peak uncached input", "未缓存输入峰值") + " #" + peak.turn.step + " · " + num(peak.input) + " Token" + (q.uncached ? t(" (" + rate(peak.input / q.uncached) + " of this question)", "（占本次提问的 " + rate(peak.input / q.uncached) + "）") : ""));
+    if (q.growth?.previous) {
+      const { index, turn, change, previous } = q.growth;
+      const cacheChange = turn.cacheRead - previous.cacheRead;
+      locate(index, t("Largest increase", "未缓存输入最大增量") + " #" + previous.step + " → #" + turn.step + " · +" + num(change) + " Token");
+      summary.append(node("small", t("Total input ", "总输入 ") + delta(change + cacheChange) + " · " + t("Cache read ", "缓存读取 ") + delta(cacheChange) + " Token"));
+    }
+    if (q.largest) {
+      const { index, result, turn } = q.largest;
+      locate(index, t("Longest complete result", "最长完整返回") + " #" + result.step + t(" from request #", "，来自请求 #") + turn.step + " · " + num(result.chars) + t(" chars", " 字符") + " · " + label(result.attribution));
+    }
+    if (q.frequentReads.length) summary.append(node("small", t("Most read files (calls, not confirmed duplicates) · ", "读取较多的文件（按调用次数，未必重复） · ") + q.frequentReads.map(([file, n]) => file + " × " + n).join(" · ")));
+    const totals = [
+      t("Calls", "工具调用") + " " + q.calls,
+      ...Array.from(q.categories, ([k, v]) => label(k) + " " + v),
+      t("Distinct files", "涉及文件") + " " + q.files,
+      t("Compressions", "压缩") + " " + q.compressions
+    ];
+    if (q.unsuccessful) totals.push(t("Unsuccessful results", "未成功返回") + " " + q.unsuccessful);
+    if (q.unassigned) totals.push(t("Unattributed results", "未归属返回") + " " + q.unassigned);
+    if (q.truncated) totals.push(t("Truncated results", "截断返回") + " " + q.truncated);
+    box.append(
+      header,
+      stats,
+      summary,
+      node("p", totals.join(" · ")),
+      node("h3", t("Execution in order", "执行过程")),
+      node("p", t("Bars show uncached input. Changes compare adjacent measured requests on the same model without a break. Select a step to inspect its timeline.", "横条表示未缓存输入。增量只对比连续、同模型且可计量的相邻请求。点击步骤查看时间线。"))
+    );
+    if (q.measured !== q.steps.length) box.append(node("p", t("Unmeasured requests appear below but are excluded from token totals.", "未计量请求保留在下方记录里，不计入 Token 总量。")));
+    const list = node("div", "", "traceList");
+    for (const { turn: r, index, input, change, signals } of q.steps) {
+      const row = node("div", "", "traceRow");
+      const jump = node("button", "#" + r.step + (index === peak.index ? t(" · Peak", " · 峰值") : ""));
+      jump.id = "trace-" + index;
+      jump.onclick = () => {
+        ui.selected = index;
+        timelineBox.open = true;
+        draw();
+        byId("r" + index).focus();
+        timelineBox.scrollIntoView({ block: "start" });
+      };
+      const info = node("div", "", "traceInfo");
+      const bar = node("div", "", "usageBar");
+      const fill = node("i");
+      fill.style.width = (input !== null && peak.input ? 100 * input / peak.input : 0) + "%";
+      bar.append(fill, node("span", input === null ? t("Unmeasured", "未计量") : num(input) + " Token" + (change === null ? "" : "  (" + delta(change) + ")")));
+      const context = [r.model, label(r.status)];
+      if (r.boundary) context.push(r.boundary === "compression" ? t("Compression", "上下文压缩") : t("Continuity break", "连续性中断"));
+      if (input !== null) context.push(t("Cached ", "缓存读取 ") + num(r.cacheRead));
+      if (r.output != null) context.push(t("Output ", "输出 ") + num(r.output));
+      if (r.reasoning != null) context.push(t("Reasoning ", "推理 ") + num(r.reasoning));
+      info.append(bar, node("small", context.join(" · ")));
+      const events = node("div", "", "traceEvents");
+      const calls = r.calls.map((c) => label(c.category) + (c.file ? " " + c.file : ""));
+      events.append(node("div", calls.join(" · ") || t("No tool calls", "无工具调用")));
+      for (const result of r.results) {
+        const parts = ["#" + result.step, label(result.attribution)];
+        if (result.attribution !== "unattributed" && result.callIndex != null && calls[result.callIndex]) parts.push(calls[result.callIndex]);
+        if (result.missing) parts.push(t("Missing content", "内容缺失"));
+        else parts.push(num(result.chars) + t(" chars", " 字符") + (result.estimate == null ? "" : " · ≈ " + num(result.estimate) + " Token"));
+        if (result.truncated) parts.push(t("Truncated", "已截断"));
+        if (!result.success) parts.push(t("Unsuccessful", "未成功"));
+        if (result.exitCode != null) parts.push(t("Exit ", "退出码 ") + result.exitCode);
+        events.append(node("small", parts.join(" · "), result.success ? "" : "failedResult"));
+      }
+      for (const f of signals) {
+        const title = f.rule === "carry" ? (f.evidence.attribution === "unattributed" ? t("Group output", "组级输出") : t("Tool output", "工具输出")) + " ≈ " + num(Number(f.evidence.estimate)) + " Token" : label(f.rule);
+        const evidence = node("button", title + (f.file ? " " + f.file : "") + (f.previous != null ? " · #" + f.previous + " → #" + r.step : ""));
+        evidence.onclick = () => {
+          ui.selected = index;
+          ui.tab = f.rule === "drop" ? 0 : f.rule === "carry" ? 2 : 1;
+          draw();
+          diagnostics.open = true;
+          findings(f);
+          byId("targetEvidence").focus();
+        };
+        events.append(evidence);
+      }
+      row.append(jump, info, events);
+      list.append(row);
+    }
+    box.append(list);
+    box.append(node("small", t("Tool estimates are separate from measured input. Diagnostic links may compare with an earlier question.", "工具返回估算不计入上方实测输入。诊断证据可能引用此前提问的步骤。")));
+  }
+  function usagePanel() {
+    if (ui.activeQuestion && (dimension !== "prompts" || origin !== "prompts")) {
+      ui.activeQuestion = void 0;
+      questionPanel();
+    }
+    const box = byId("usage");
+    const top = node("div", "", "row");
+    top.append(node("h2", ui.expert ? t("Uncached input", "未缓存输入分析") : t("Where did AI process the most text?", "哪些请求需要 AI 处理更多内容？")));
+    const titles = { prompts: t("Request sources", "请求来源"), models: t("By model", "模型对比"), days: t("Daily trend", "历史趋势") };
+    for (const k of ["prompts", "models", "days"]) {
+      const b = node("button", titles[k], dimension === k ? "active" : "");
+      b.id = "usage-" + k;
+      b.setAttribute("aria-pressed", String(k === dimension));
+      b.onclick = () => {
+        dimension = k;
+        ui.page = 0;
+        usagePanel();
+        byId(b.id).focus();
+      };
+      top.append(b);
+    }
+    box.replaceChildren(top);
+    const rows = breakdown[dimension === "prompts" ? origin : dimension], model = dimension === "models", daily = dimension === "days";
+    if (dimension === "prompts") {
+      const sources2 = node("div", "", "origins");
+      const names = { prompts: t("User questions", "用户提问"), system: t("System start", "系统消息启动"), unlinked: t("Unknown source", "归属未知") };
+      for (const key of ["prompts", "system", "unlinked"]) {
+        const sum = breakdown.origins[key];
+        const total2 = report.summary.uncachedInput;
+        const share = total2 ? (sum.uncached / total2 * 100).toFixed(2) + "%" : "—";
+        const b = node("button");
+        b.id = "origin-" + key;
+        b.setAttribute("aria-pressed", String(origin === key));
+        b.append(
+          node("span", names[key]),
+          node("strong", num(sum.count) + t(" requests", " 次请求")),
+          node("small", num(sum.uncached) + " Token · " + share)
+        );
+        b.onclick = () => {
+          origin = key;
+          ui.page = 0;
+          usagePanel();
+          byId(b.id).focus();
+        };
+        sources2.append(b);
+      }
+      box.append(node("p", t("Select a source to explore its requests and share of uncached input.", "按来源查看请求次数、未缓存输入量及其占比。点击分类查看明细。")), sources2);
+    }
+    const note = model ? t("Compare average uncached input per request. Check sample sizes and task mix.", "按每次请求平均需要处理的输入量排序。比较时请留意请求次数和任务类型。") : daily ? t("Daily totals by local request time, newest first. Only dates with measured requests are shown.", "按请求发生的本地日期汇总，最近的日期排在前面。仅列出有可计量请求的日期。") : origin === "system" ? t(
+      "Sessions beginning with a system message. Counts stop at the first user question or log gap. Select a session to inspect its timeline.",
+      "会话从系统消息开始，统计到首次用户提问或日志断点前。点击会话查看执行步骤。"
+    ) : origin === "unlinked" ? t(
+      "Requests without a confirmed source, grouped by session. Check for missing opening records or gaps.",
+      "按会话汇总缺少来源的请求。可检查会话开头和日志断点。"
+    ) : t("Select a question to see its execution steps and peak request.", "点击提问查看逐步执行过程、工具返回和消耗峰值。");
+    box.append(node("p", t("All sessions · ", "全部会话 · ") + note));
+    if (!rows.length) {
+      box.append(node("p", dimension === "prompts" && origin === "unlinked" && report.summary.complete ? t("Every measured request has a source.", "所有可计量请求均已归类。") : t("No measured requests in this group.", "此分类暂无可计量请求。")));
+      return;
+    }
+    const metric = (r) => model ? r.average : r.uncached;
+    const peak = rows.reduce((max, r) => Math.max(max, metric(r)), 0);
+    const name = (key) => !key ? t("Unknown date", "日期未知") : key === "unknown" ? t("Unknown model", "模型未知") : key;
+    const size = 7, start = ui.page * size;
+    if (daily) {
+      const dated = rows.filter((r) => r.key);
+      if (dated.length) {
+        const dayMs = 864e5;
+        const last = Date.parse(dated[0].key);
+        const first = Math.max(Date.parse(dated[dated.length - 1].key), last - 29 * dayMs);
+        const max = Math.max(1, ...dated.slice(0, 30).filter((r) => Date.parse(r.key) >= first).map((r) => r.uncached));
+        const bars = node("div", "", "dailyBars");
+        const hint = node("small", t("Last 30 calendar days through the latest request. A dash marks a day without data.", "截至最近一次请求，最多展示 30 个自然日。短横线表示当天没有记录。"));
+        const axis = node("div", "", "row usageFoot");
+        axis.append(node("small", new Date(first).toISOString().slice(0, 10)), node("small", dated[0].key));
+        for (let time = first; time <= last; time += dayMs) {
+          const date = new Date(time).toISOString().slice(0, 10);
+          const index = dated.findIndex((r) => r.key === date);
+          if (index < 0) {
+            const gap = node("span", "–");
+            gap.title = date + t(" · No data", " · 无记录");
+            bars.append(gap);
+            continue;
+          }
+          const day = dated[index];
+          const b = node("button", "", "dayBar");
+          b.title = date + " · " + num(day.uncached) + " Token";
+          b.setAttribute("aria-label", b.title);
+          b.setAttribute("aria-pressed", String(index >= start && index < start + size));
+          const fill = node("i");
+          fill.style.height = Math.max(3, day.uncached / max * 100) + "%";
+          b.append(fill);
+          const show = () => {
+            hint.textContent = b.title;
+          };
+          b.onfocus = b.onmouseenter = show;
+          b.onclick = () => {
+            ui.page = Math.floor(index / size);
+            usagePanel();
+            const row = box.querySelectorAll("button.usageRow")[index % size];
+            row.focus();
+          };
+          bars.append(b);
+        }
+        box.append(hint, bars, axis);
+      }
+    }
+    const list = node("div", "", "usageRows");
+    const head = node("div", "", "usageRow usageHead");
+    const unit = model ? t("Mean / request", "单次平均") : t("Total", "合计");
+    head.append(
+      node("span", daily ? t("Local date", "本地日期") : model ? t("Model", "模型") : origin === "prompts" ? t("Session · question step", "会话 · 提问步骤") : t("Session", "会话")),
+      node("span", unit + " · Token"),
+      node("span", t("Requests", "请求次数")),
+      node("span", model ? t("Total", "合计") : t("Mean", "单次平均")),
+      node("span", t("Reused", "复用比例"))
+    );
+    list.append(head);
+    for (const r of rows.slice(start, start + size)) {
+      const b = node("button", "", "usageRow");
+      const bar = node("span", "", "usageBar");
+      const fill = node("i");
+      fill.style.width = (peak ? metric(r) / peak * 100 : 0) + "%";
+      bar.append(fill, node("span", num(Math.round(metric(r)))));
+      const caption = node("span", name(r.key), "usageKey");
+      const stat = (label2, value) => {
+        const cell = node("span", value);
+        cell.prepend(node("span", label2 + " ", "compactLabel"));
+        return cell;
+      };
+      b.append(caption, bar, stat(t("Requests", "请求"), num(r.count)), stat(model ? t("Total", "合计") : t("Mean", "平均"), num(model ? r.uncached : Math.round(r.average))), stat(t("Reused", "复用"), rate(r.rate)));
+      const s = report.sessions[r.session], turn = s.turns[r.index];
+      if (r.prompt != null) b.id = "question-" + s.id + "-" + r.prompt;
+      b.title = t("View peak request · ", "查看最高消耗请求 · ") + s.id + " #" + turn.step;
+      if (ui.expert) b.append(node("small", t("Cached", "缓存读取") + " " + num(r.cached) + " · " + t("Total input", "总输入") + " " + num(r.cached + r.uncached) + " · " + b.title));
+      b.onclick = () => {
+        session.value = String(r.session);
+        ui.selected = r.index;
+        ui.activeQuestion = r.prompt == null ? void 0 : { id: s.id, prompt: r.prompt };
+        questionPanel();
+        ui.tab = 0;
+        if (ui.single) recommendations();
+        else byId("planCaption").textContent = currentOnly();
+        timelineBox.open = true;
+        draw();
+        findings();
+        if (ui.activeQuestion) {
+          byId("questionTitle").focus();
+          byId("question").scrollIntoView({ block: "start" });
+          return;
+        }
+        const target = byId("r" + ui.selected);
+        target.focus();
+        byId("timelineBox").scrollIntoView({ block: "start" });
+      };
+      list.append(b);
+    }
+    const foot = node("div", "", "row usageFoot");
+    foot.append(node("small", dimension === "prompts" && origin === "prompts" ? t("Select a question for details ↓", "点击提问展开详情 ↓") : t("Uncached input in tokens. Select a row for its peak request.", "仅统计未缓存输入，单位为 Token。点击一行查看该组消耗最高的请求。")));
+    if (rows.length > size) {
+      const move = (offset) => {
+        const b = node("button", offset < 0 ? t("Previous", "上一页") : t("Next", "下一页"));
+        b.disabled = offset < 0 ? ui.page === 0 : start + size >= rows.length;
+        b.onclick = () => {
+          ui.page += offset;
+          ui.activeQuestion = void 0;
+          questionPanel();
+          usagePanel();
+          byId("usage-page").focus();
+        };
+        return b;
+      };
+      const status = node("select");
+      status.id = "usage-page";
+      status.setAttribute("aria-label", t("Select rows", "选择记录区间"));
+      for (let i = 0; i < rows.length; i += size) status.add(new Option(i + 1 + "–" + Math.min(i + size, rows.length) + " / " + rows.length));
+      status.selectedIndex = ui.page;
+      status.onchange = () => {
+        ui.page = status.selectedIndex;
+        ui.activeQuestion = void 0;
+        questionPanel();
+        usagePanel();
+        byId("usage-page").focus();
+      };
+      foot.append(move(-1), status, move(1));
+    }
+    box.append(list, foot);
+  }
+
+  // src/browser/overview.ts
+  function sourceControls() {
+    const bar = byId("sourceFilter");
+    bar.replaceChildren();
+    if (full.sources.length < 2) return;
+    bar.setAttribute("aria-label", t("Report source", "整页来源"));
+    for (const key of ["all", "antigravity", "codex"]) {
+      const button = node("button", key === "all" ? t("All", "全部") : key === "codex" ? "Codex" : "Antigravity", key === source ? "active" : "");
+      button.id = "source-" + key;
+      button.setAttribute("aria-pressed", String(key === source));
+      button.onclick = () => {
+        if (key === source) return;
+        setSource(key);
+        chooseSession(true);
+        byId("source-" + key).focus();
+      };
+      bar.append(button);
+    }
+  }
+  function refresh(openFindings) {
+    document.documentElement.lang = t("en", "zh-CN");
+    byId("language").textContent = t("中文", "English");
+    mode.setAttribute("aria-label", t("Report mode", "报告模式"));
+    mode.options[0].text = t("Beginner", "新手模式");
+    mode.options[1].text = t("Expert", "专业模式");
+    byId("timelineHeading").textContent = t("Request timeline and token counts", "请求时间线与 Token 明细");
+    byId("diagnosticHeading").textContent = t("All diagnostic records for this session", "当前会话的全部诊断记录");
+    byId("share").textContent = t("Share card ↗", "分享卡片 ↗");
+    byId("demo").textContent = report.demo ? t("Demo data", "演示数据") : "";
+    byId("title").textContent = ui.expert ? t("Context diagnostics", "上下文诊断") : "";
+    sourceControls();
+    const dates = report.sessions.flatMap((s) => s.turns.map((r) => localDay(r.time)).filter(Boolean)).sort();
+    const period = dates.length ? [.../* @__PURE__ */ new Set([dates[0], dates.at(-1)])].join(" → ") + t(" · Local dates", " · 本地日期") : t("Dates unknown", "日期未知");
+    byId("period").textContent = sources + "   /   " + period + "   /   " + (report.days ? t("Full sessions updated in the last " + report.days + " days", "最近 " + report.days + " 天更新的完整会话") : t("Full session history", "所选会话全文"));
+    const summary = report.summary;
+    const stats = byId("stats");
+    stats.replaceChildren();
+    function metric(title, value, note) {
+      const item = node("div");
+      item.append(node("span", title), node("strong", value), node("small", note));
+      stats.append(item);
+    }
+    if (!ui.expert) {
+      const all = report.sessions.flatMap((s) => s.findings);
+      metric(t("Conversations", "对话数"), num(report.sessions.length), t("Conversations included in this report.", "本次报告分析的对话总数。"));
+      metric(t("Completed requests", "已完成的请求"), num(summary.requests), summary.requests === summary.complete ? t("One question can trigger several requests.", "一次提问可能触发多次请求。") : t("Usage recorded for " + num(summary.complete) + " of these requests.", "其中 " + num(summary.complete) + " 次有完整用量记录。"));
+      metric(t("Drops in reuse", "复用量骤降次数"), num(all.filter((f) => f.rule === "drop").length), t("For consecutive measured requests, reuse fell by at least half from 2,000 tokens or more.", "连续两次请求均可计量，前次复用至少 2,000 个词元，本次至少减半。"));
+      metric(t("Input reused", "输入复用比例"), rate(summary.hitRate), t("Share of input served from cache across " + num(summary.complete) + " measured requests.", "按 " + num(summary.complete) + " 次可计量请求的输入总量计算缓存复用比例。"));
+    } else {
+      metric(t("Sessions", "会话数"), num(report.sessions.length), sources);
+      metric(t("Measured requests", "可计量请求"), num(summary.complete), t("Of ", "共 ") + num(summary.requests) + t(" completed", " 次已完成请求"));
+      metric(
+        t("Total input", "输入总量"),
+        summary.complete ? num(summary.cacheRead + summary.uncachedInput) : "—",
+        t("Tokens · uncached + cached", "Token · 未缓存 + 缓存读取")
+      );
+      metric(t("Cache hit rate", "缓存命中率"), rate(summary.hitRate), summary.complete ? num(summary.cacheRead) + t(" tokens read", " 缓存读取 Token") : t("No data", "暂无数据"));
+    }
+    const warnings = [...report.warnings.map((code) => ({ code, id: "", count: 1 })), ...report.sessions.flatMap((s) => s.warnings.map((code) => ({ code, id: s.id, count: s.warningCounts?.[code] ?? 1 })))];
+    const coverage = byId("coverage");
+    const affected = report.sessions.filter((s) => s.warnings.length).length;
+    const heading = node("summary", ui.expert ? t("Coverage", "覆盖情况") + " · " + num(warnings.length) + t(" warnings", " 项告警") : t("How we assessed this", "说明与判断依据") + " · " + (affected ? t("Record issues in " + num(affected) + (affected === 1 ? " conversation" : " conversations"), num(affected) + " 个会话存在记录异常") : warnings.length ? t("Report notes", "报告提示") : t("No issues flagged", "未发现记录异常")));
+    if (!ui.expert && warnings.length) {
+      const note = node("small", t(
+        num(warnings.length) + (warnings.length === 1 ? " note may affect some results." : " notes may affect some results."),
+        "发现 " + num(warnings.length) + " 项提示，可能影响部分分析结果。"
+      ));
+      note.append(node("span", t(" Click for details.", "点击查看详情。")));
+      heading.append(note);
+    }
+    coverage.replaceChildren(heading);
+    const sum = (k) => num(report.sessions.reduce((n, s) => n + s.coverage[k], 0));
+    coverage.append(node("p", t("Recovered truncated results", "截断返回补全") + " " + sum("recovered") + " / " + sum("truncated") + t(". Cache rate uses total reads divided by measured input. Missing values appear as —.", "。缓存命中率为缓存读取总量除以可计量输入总量。缺项用 — 表示。")));
+    if (!ui.expert) coverage.append(node("p", t(
+      "File access through shell commands counts as commands. Zero confirmed repeat reads does not rule out repeated file access. Compression and errors appear only when recorded. Estimates cannot confirm how much text was retained or what you were billed.",
+      "通过命令读取文件计入命令次数。确认的重复读取为零，仍可能有多次文件访问。压缩和报错只按可见记录判断。估算不能确认实际保留量，也不代表账单金额。"
+    )));
+    const turns = report.sessions.flatMap((s) => s.turns);
+    const results = turns.flatMap((r) => r.results);
+    coverage.append(node("h3", t("Tool result matching", "工具返回匹配") + " · " + num(results.length)));
+    const reasons = /* @__PURE__ */ new Map();
+    for (const r of results) {
+      const reason = r.matchReason ?? (r.attribution === "inferred" ? "singlePair" : null);
+      if (reason) reasons.set(reason, (reasons.get(reason) ?? 0) + 1);
+    }
+    coverage.append(node("p", ["exact", "inferred", "unattributed"].map((key) => {
+      const n = results.filter((r) => r.attribution === key).length;
+      return label(key) + " " + num(n) + " (" + rate(results.length ? n / results.length : null) + ")";
+    }).join(" · ")));
+    if (reasons.size) coverage.append(node("p", Array.from(reasons, ([key, n]) => label(key) + " × " + num(n)).join(" · ")));
+    coverage.append(node("small", t(
+      "Counts include recorded results within request groups.",
+      "按请求组内已记录的返回统计。"
+    )));
+    for (const status of ["cancelled", "failed", "unknown", "conflict"]) {
+      const events = turns.filter((r) => r.status === status);
+      if (!events.length) continue;
+      const visible = (k) => events.some((r) => r[k] != null) ? num(events.reduce((v, r) => v + (r[k] ?? 0), 0)) : "—";
+      coverage.append(node("div", label(status) + " × " + num(events.length) + t(" · excluded · visible uncached / cache read ", " · 已排除 · 可见未缓存 / 缓存读取 ") + visible("uncachedInput") + " / " + visible("cacheRead")));
+    }
+    for (const { code, id, count } of warnings) {
+      const issue = node("details");
+      issue.append(node("summary", (id ? id + " · " : "") + label(code) + (count > 1 ? " × " + num(count) : "")), node("p", warningHelp(code)));
+      coverage.append(issue);
+    }
+    byId("sessionLabel").textContent = t("Session", "会话");
+    byId("timeline").textContent = t("Input timeline", "输入时间线");
+    byId("legend").replaceChildren(node("span", t("Uncached", "未缓存"), "purple"), node("span", t("Cache read", "缓存读取"), "green"), node("span", t("Cache drop", "缓存骤降"), "orange"));
+    byId("footer").textContent = "Agent Autopsy   /   Schema " + report.schemaVersion + "   ·   " + t("Rules ", "规则 ") + report.diagnosticsVersion + t("   /   Local report · No upload", "   /   离线报告 · 无上传");
+    recommendations();
+    usagePanel();
+    questionPanel();
+    draw();
+    findings(void 0, openFindings);
+  }
+
+  // src/browser/timeline.ts
+  function chooseSession(initial = false) {
+    const s = current();
+    const drop = s?.findings.find((f) => f.rule === "drop" && f.evidence.highImpact && f.evidence.seconds != null && Number(f.evidence.seconds) < 60) ?? s?.findings.find((f) => f.rule === "drop");
+    ui.selected = Math.max(0, s?.turns.findIndex((r) => r.step === drop?.step) ?? 0);
+    ui.tab = 0;
+    if (initial) return refresh();
+    if (ui.single) recommendations();
+    else byId("planCaption").textContent = currentOnly();
+    draw();
+    findings();
+  }
+  var inspectedSession = "";
+  var inspectedIndex = -1;
+  function draw() {
+    const chart = byId("chart"), panel = byId("inspect"), nav = byId("nav");
+    chart.replaceChildren();
+    panel.replaceChildren();
+    nav.replaceChildren();
+    const s = current();
+    if (s && timelineBox.open) {
+      inspectedSession = s.id;
+      inspectedIndex = ui.selected;
+    }
+    if (ui.activeQuestion) {
+      if (s?.id !== ui.activeQuestion.id || s.turns[ui.selected]?.promptStep !== ui.activeQuestion.prompt) {
+        ui.activeQuestion = void 0;
+        questionPanel();
+      } else {
+        byId("question").querySelector("[aria-current]")?.removeAttribute("aria-current");
+        byId("trace-" + ui.selected)?.setAttribute("aria-current", "step");
+      }
+    }
+    showConversation(s?.id ?? "", ui.selected);
+    if (!s?.turns.length) {
+      chart.append(node("p", t("No recorded requests. Check coverage above.", "无请求记录，请检查覆盖情况。")));
+      return;
+    }
+    const rows = s.turns;
+    const drops = new Map(s.findings.filter((f) => f.rule === "drop").map((f) => [f.step, f]));
+    const pageSize = Math.min(40, Math.max(5, Math.floor((chart.clientWidth - 56) / 34)));
+    const start = Math.floor(ui.selected / pageSize) * pageSize;
+    const visible = rows.slice(start, start + pageSize);
+    const width = Math.max(210, chart.clientWidth), pitch = (width - 52) / visible.length;
+    const barWidth = Math.min(48, pitch * 0.6);
+    const peak = rows.reduce((max, r2) => Math.max(max, total(r2) ?? 0), 1);
+    const round = 10 ** Math.floor(Math.log10(peak));
+    const top = Math.ceil(peak / round) * round;
+    function svg(tag, attrs, parent, text = "") {
+      const el = document.createElementNS("http://www.w3.org/2000/svg", tag);
+      for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, String(v));
+      el.textContent = text;
+      parent?.append(el);
+      return el;
+    }
+    const plot = svg("svg", { width: "100%", height: 252, viewBox: "0 0 " + width + " 252" });
+    for (let j = 0; j <= 4; j++) {
+      const y = 26 + j * 46;
+      svg("line", { x1: 48, x2: width, y1: y, y2: y, stroke: "#dce5e4", "stroke-dasharray": j === 4 ? "none" : "3 4" }, plot);
+      svg("text", { x: 40, y: y + 4, "text-anchor": "end" }, plot, (top * (4 - j) / 4).toLocaleString("en", { notation: "compact", maximumFractionDigits: 1 }));
+    }
+    function move(i, focus) {
+      ui.selected = i;
+      draw();
+      if (focus) byId(focus)?.focus({ preventScroll: true });
+    }
+    visible.forEach((r2, j) => {
+      const i = start + j, x = 52 + pitch * (j + 0.5), value = total(r2);
+      const title = t("Step ", "步骤 ") + r2.step + " · " + num(value) + " tokens" + (drops.has(r2.step) ? t(" · Cache drop", " · 缓存骤降") : "");
+      const g = svg("g", { id: "r" + i, role: "button", "aria-label": title, "aria-pressed": i === ui.selected ? "true" : "false", tabindex: 0 }, plot);
+      svg("title", {}, g, title);
+      svg("rect", { x: x - pitch / 2 + 1, y: 4, width: pitch - 2, height: 239, rx: 7, fill: i === ui.selected ? "#edf2f4" : "transparent" }, g);
+      let y = 210;
+      if (value != null) {
+        for (const [v, color] of [[r2.cacheRead, "#32b49a"], [r2.uncachedInput, "#6454d8"]]) {
+          const h = v * 184 / top;
+          y -= h;
+          svg("rect", { x: x - barWidth / 2, y, width: barWidth, height: h, rx: Math.min(3, h / 2), fill: color }, g);
+        }
+      } else svg("text", { x, y: 199, "text-anchor": "middle" }, g, "—");
+      if (drops.has(r2.step)) svg("path", { d: "M" + x + " " + (y - 4) + "l-6 -10h12z", fill: "#dc551e" }, g);
+      svg("text", { x, y: 231, "text-anchor": "middle", class: i === ui.selected ? "chosen" : "" }, g, String(r2.step));
+      g.addEventListener("click", () => move(i));
+      g.addEventListener("keydown", (event) => {
+        const e = event;
+        if (["Enter", " ", "ArrowLeft", "ArrowRight"].includes(e.key)) {
+          e.preventDefault();
+          const next = Math.max(0, Math.min(rows.length - 1, i + (e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0)));
+          move(next, "r" + next);
+        }
+      });
+    });
+    chart.append(plot);
+    const r = rows[ui.selected], prev = rows[ui.selected - 1], drop = drops.get(r.step);
+    nav.append(node("small", t("Tokens by step", "各步骤输入 Token") + "  ·  " + (ui.selected + 1) + " / " + rows.length));
+    for (const n of [-1, 1]) {
+      const b = node("button", n === -1 ? "←" : "→");
+      b.id = n === -1 ? "prev" : "next";
+      b.title = n === -1 ? t("Previous request", "上一条请求") : t("Next request", "下一条请求");
+      b.disabled = !rows[ui.selected + n];
+      b.onclick = () => move(ui.selected + n, b.id);
+      nav.append(b);
+    }
+    const ev = drop?.evidence;
+    const badge = !ev ? t("Request details", "请求详情") : ev.seconds == null ? t("Cache drop · unknown gap", "缓存骤降 · 间隔未知") : Number(ev.seconds) > 300 ? t("Possible rebuild after inactivity", "长间隔后可能重建缓存") : Number(ev.seconds) >= 60 ? t("Cache drop · 1–5 min", "缓存骤降 · 1–5 分钟") : ev.highImpact ? t("High impact · under 1 min", "高影响候选 · 不足 1 分钟") : t("Cache drop · under 1 min", "缓存骤降 · 不足 1 分钟");
+    panel.append(
+      node("small", badge, "badge"),
+      node("h2", t("Step ", "步骤 ") + (prev ? prev.step + " → " : "") + r.step),
+      node("small", (prev && prev.model !== r.model ? prev.model + " → " : "") + r.model + " · " + label(r.status))
+    );
+    const table = node("table");
+    const row = (...items) => {
+      const tr = node("tr");
+      for (const v of items) tr.append(node("td", v));
+      table.append(tr);
+    };
+    row("Tokens", t("Before", "之前"), t("Now", "当前"), "Δ");
+    const compare = (key, a, b) => row(key, num(a), num(b), a != null && b != null && prev && total(prev) != null && total(r) != null && r.boundary !== "gap" ? delta(b - a) : "—");
+    compare(t("Uncached", "未缓存"), prev?.uncachedInput, r.uncachedInput);
+    compare(t("Cache read", "缓存读取"), prev?.cacheRead, r.cacheRead);
+    compare(t("Input", "总输入"), prev ? total(prev) : null, total(r));
+    panel.append(table);
+    if (ev) panel.append(node("small", [ev.modelChanged ? t("Model switch", "模型切换") : "", ev.shrink ? t("Input down >40%", "输入下降 >40%") : "", ev.seconds != null ? num(Number(ev.seconds)) + " s" : "", String(ev.tools ?? "").split(",").map(label).join(" · ")].filter(Boolean).join(" · ") || t("Cause unknown", "原因待查")));
+    if (drop) {
+      const plain = node("details");
+      plain.append(node("summary", t("What does this mean?", "通俗解读")), explanation(explain(drop, ui.chinese)));
+      panel.append(plain);
+    }
+    const detail = node("details");
+    detail.open = ui.expert;
+    detail.append(node("summary", t("Request evidence", "请求证据")));
+    lazy(detail, () => {
+      detail.append(
+        node("p", [r.time, label(r.boundary ?? ""), ...r.calls.map((c) => [label(c.category), c.file, c.file && report.localNames?.[c.file]].filter(Boolean).join(" "))].filter(Boolean).join(" · ")),
+        node("p", t("Cache write / output / reasoning (relationship unknown)", "缓存写入 / 输出 / 推理（包含关系未知）") + " " + [r.cacheWrite, r.output, r.reasoning].map(num).join(" / "))
+      );
+      for (const result of r.results) detail.append(node("p", "#" + result.step + " · " + label(result.attribution) + (result.callIndex === null ? "" : t(" → call ", " → 调用 ") + num(result.callIndex + 1)) + (result.matchReason ? " · " + label(result.matchReason) : "") + " · " + num(result.chars) + t(" chars", " 字符") + " · " + t("Exit ", "退出码 ") + num(result.exitCode)));
+    });
+    panel.append(detail);
+  }
+  function findings(target, open) {
+    const box = byId("findings"), s = current();
+    box.replaceChildren();
+    if (!s) return;
+    const tabs = node("div", "", "row");
+    box.append(tabs);
+    const groups = [["drop"], ["duplicate", "suspectedDuplicate", "overlap", "attempt", "page", "modified", "restored", "uncertain"], ["carry"], ["startup"]];
+    const titles = [t("Cache drops", "缓存骤降"), t("File reads", "文件读取"), t("Tool burden", "工具负担"), t("First input", "首轮输入")];
+    const lists = groups.map((keys) => s.findings.filter((f) => keys.includes(f.rule)));
+    titles.forEach((title, i) => {
+      const b = node("button", title + "  ·  " + lists[i].length, i === ui.tab ? "active" : "");
+      b.onclick = () => {
+        ui.tab = i;
+        findings();
+        byId("tab" + i).focus({ preventScroll: true });
+      };
+      b.id = "tab" + i;
+      tabs.append(b);
+    });
+    const steps = new Map(s.turns.map((turn, index2) => [turn.step, index2]));
+    let index = 0;
+    function add(f) {
+      const d = node("details"), e = f.evidence;
+      d.open = open?.[index] ?? (target ? target === f : index === 0);
+      index++;
+      if (target === f) {
+        d.id = "targetEvidence";
+        d.tabIndex = -1;
+      }
+      const head = node("summary", [
+        label(f.rule),
+        f.file,
+        f.previous == null ? "#" + f.step : "#" + f.previous + " → #" + f.step,
+        label(f.confidence),
+        f.rule === "carry" ? num(Number(e.chars)) + t(" chars", " 字符") + " · ≈ " + num(Number(e.carry)) + t(" token·requests", " Token·次") + (e.otherChars ? t(" (partial)", "（部分）") : "") : ""
+      ].filter(Boolean).join("   /   "));
+      d.append(head);
+      lazy(d, () => {
+        const evidence = node("div", "", "row evidence");
+        for (const [k, v] of Object.entries(e)) {
+          const value = v == null ? "—" : typeof v === "boolean" ? v ? t("Yes", "是") : t("No", "否") : typeof v === "number" ? num(v) : v.split(",").map(label).join(", ");
+          evidence.append(node("span", label(k) + "  " + (value || "—")));
+        }
+        const info = explain(f, ui.chinese);
+        const copy = node("button", t("Copy advice", "复制建议"));
+        copy.onclick = () => copyText(copy, info.plain.action);
+        const jump = node("button", t("Locate step ↑", "定位步骤 ↑"));
+        jump.onclick = () => {
+          timelineBox.open = true;
+          ui.selected = steps.get(f.step);
+          draw();
+          byId("r" + ui.selected).focus();
+        };
+        jump.disabled = !steps.has(f.step);
+        d.append(node("h4", t("Plain-language explanation", "通俗解读")), explanation(info), copy, jump, evidence);
+      });
+      box.append(d);
+    }
+    const list = lists[ui.tab];
+    if (ui.tab === 2) {
+      const surplus = s.turns.filter((r) => r.results.length > r.calls.length);
+      if (surplus.length) box.append(node("p", t("Extra tool results at steps ", "工具返回多余的步骤 ") + surplus.map((r) => r.step).join(", ")));
+      const missing = s.turns.filter((r) => r.results.some((x) => x.missing) || r.calls.length > r.results.length);
+      if (missing.length) box.append(node("p", t("Missing results or content at steps ", "缺失返回或正文的步骤 ") + missing.map((r) => r.step).join(", ") + t(". Check the complete log and scan again.", "。请核对完整日志后重新扫描。")));
+    }
+    if (!list.length) box.append(node("p", t("No evidence in this session.", "本会话没有相关证据。")));
+    else if (ui.tab === 2) {
+      box.append(node("p", t("Estimated tokens (ASCII ÷ 4 + CJK ÷ 1.5, rounded up) × later requests before a boundary.", "估算 Token（ASCII ÷ 4 + 中日韩文字 ÷ 1.5，向上取整）乘以边界前后续请求数。")));
+      for (const truncated of [false, true]) {
+        const sorted = list.filter((f) => !!f.evidence.truncated === truncated).sort((a, b) => Number(b.evidence.carry) - Number(a.evidence.carry));
+        if (sorted.length) box.append(node("h3", truncated ? t("Truncated", "已截断") : t("Complete", "完整返回")));
+        sorted.forEach(add);
+      }
+    } else {
+      if (ui.tab === 0) box.append(node("p", t("High impact requires stable input (±10%), no model change and ≥2,000 extra uncached tokens. The local median needs two prior normal requests.", "高影响要求输入稳定（±10%）、无模型切换且未缓存输入增加至少 2,000。局部中位数至少需要此前两次正常请求。")));
+      list.forEach(add);
+    }
+  }
+  function redrawTimeline() {
+    const open = Array.from(byId("inspect").querySelectorAll("details"), (d) => d.open);
+    draw();
+    byId("inspect").querySelectorAll("details").forEach((d, i) => {
+      d.open = open[i] ?? d.open;
+    });
+  }
+
+  // src/card.ts
+  function cardData(report2, index) {
+    const sessions = index === void 0 ? report2.sessions : [report2.sessions[index]];
+    const summary = index === void 0 ? report2.summary : sessions[0].summary;
+    const count = (rule) => sessions.reduce((n, s) => n + s.findings.filter((f) => f.rule === rule).length, 0);
+    return {
+      demo: report2.demo,
+      sessions: sessions.length,
+      requests: summary.complete,
+      hitRate: summary.hitRate,
+      input: summary.uncachedInput + summary.cacheRead,
+      duplicates: count("duplicate"),
+      drops: count("drop")
+    };
+  }
+
+  // src/browser/share.ts
+  var scope = byId("scope");
+  var modal = byId("modal");
+  var canvas = byId("preview");
+  function preview() {
+    const data = cardData(report, scope.selectedIndex === 0 ? void 0 : Number(session.value));
+    const ctx = canvas.getContext("2d");
+    ctx.fillStyle = "#102d31";
+    ctx.fillRect(0, 0, 1200, 640);
+    function line(str, x, y, size, color = "#fff") {
+      ctx.fillStyle = color;
+      ctx.font = "600 " + size + "px system-ui";
+      ctx.fillText(str, x, y, 1060);
+    }
+    line("Agent Autopsy   /   " + (scope.selectedIndex === 0 ? sources : sourceName([current()])) + (data.demo ? t("    ·    DEMO", "    ·    演示数据") : ""), 68, 82, 32, "#72e9bd");
+    line(rate(data.hitRate), 64, 245, 128);
+    line(t("Cache hit rate", "缓存命中率"), 70, 310, 38);
+    line(num(data.sessions) + t(" sessions", " 个会话"), 690, 159, 36);
+    line(num(data.requests) + t(" measured requests", " 次可计量请求"), 690, 230, 32);
+    line((data.requests ? num(data.input) : "—") + t(" input tokens", " 输入 Token"), 690, 300, 32);
+    ctx.fillStyle = "#21464a";
+    ctx.fillRect(60, 372, 1080, 208);
+    const rule = data.duplicates ? "duplicate" : data.drops ? "drop" : "";
+    line(rule ? label(rule) + "   × " + num(data.duplicates || data.drops) : t("Measured usage", "实测用量"), 90, 452, 44, "#72e9bd");
+    line(data.duplicates ? t("Read target lines first. Recheck after edits.", "先读目标行，修改后复查。") : data.drops ? t("Check model changes and request gaps.", "检查模型变化和请求间隔。") : t("Compare similar sessions after changes.", "更改后对照相似会话。"), 90, 526, 31);
+  }
+  byId("share").onclick = () => {
+    byId("cardTitle").textContent = t("Share card", "分享卡片");
+    scope.options[0].text = t("All sessions", "全部会话");
+    scope.options[1].text = t("Selected session", "所选会话");
+    scope.options[1].disabled = !current();
+    byId("download").textContent = t("Download PNG", "下载 PNG");
+    byId("close").textContent = t("Close", "关闭");
+    byId("notice").textContent = t("Anonymous totals only. Download to your device.", "仅含匿名统计，可下载到本地。");
+    modal.showModal();
+    preview();
+  };
+  scope.onchange = preview;
+  byId("close").onclick = () => modal.close();
+  byId("download").onclick = () => {
+    try {
+      const link = node("a");
+      link.href = canvas.toDataURL("image/png");
+      link.download = "agent-autopsy.png";
+      link.click();
+    } catch {
+      byId("notice").textContent = t("PNG unavailable. Check browser permissions.", "无法生成 PNG，请检查浏览器权限。");
+    }
+  };
+
+  // src/browser/main.ts
+  mode.onchange = () => {
+    const preserveInspect = timelineBox.open || current()?.id === inspectedSession && ui.selected === inspectedIndex;
+    ui.expert = mode.selectedIndex === 1;
+    timelineBox.open = diagnostics.open = ui.expert;
+    refreshWithState(preserveInspect);
+  };
+  timelineBox.ontoggle = () => {
+    if (timelineBox.open) redrawTimeline();
+  };
+  byId("language").onclick = () => {
+    ui.chinese = !ui.chinese;
+    refreshWithState(true);
+  };
+  function refreshWithState(preserveInspect) {
+    const sections = ["coverage", "plan", "inspect", "findings"];
+    const states = sections.map((id) => Array.from(byId(id).querySelectorAll("details"), (el) => el.open));
+    const target = byId("targetEvidence");
+    const position = target ? Array.from(byId("findings").querySelectorAll("details")).indexOf(target) : -1;
+    refresh(states[sections.indexOf("findings")]);
+    sections.forEach((id, k) => byId(id).querySelectorAll("details").forEach((el, i) => {
+      if (id !== "inspect" || preserveInspect) el.open = states[k][i] ?? el.open;
+      if (id === "findings" && i === position) {
+        el.id = "targetEvidence";
+        el.tabIndex = -1;
+      }
+    }));
+  }
+  populateSessions();
+  session.onchange = () => chooseSession();
+  chooseSession(true);
+  var frame = 0;
+  window.addEventListener("resize", () => {
+    cancelAnimationFrame(frame);
+    frame = requestAnimationFrame(redrawTimeline);
+  });
+})();
+</script></body></html>

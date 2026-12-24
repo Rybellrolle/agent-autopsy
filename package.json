@@ -1,0 +1,32 @@
+{
+  "name": "agent-autopsy",
+  "version": "0.3.0",
+  "description": "Offline Antigravity and Codex session diagnostics",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "bin": {
+    "agent-autopsy": "dist/cli.js"
+  },
+  "files": [
+    "dist",
+    "docs/demo.html",
+    "docs/demo.png",
+    "README.zh-CN.md"
+  ],
+  "scripts": {
+    "build": "tsc && node scripts/build-browser.mjs",
+    "test:unit": "node --test test",
+    "test": "npm run build && npm run test:unit",
+    "test:browser": "npm run build && node scripts/browser.mjs",
+    "test:scale": "npm run build && node scripts/scale.mjs",
+    "prepack": "npm run build"
+  },
+  "devDependencies": {
+    "@types/node": "^20.19.43",
+    "esbuild": "0.25.12",
+    "typescript": "^5.9.3"
+  }
+}
