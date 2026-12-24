@@ -5,18 +5,23 @@ import {createInterface} from 'node:readline'
 
 export class UsageError extends Error {}
 export const absent=(e:unknown)=>(e as NodeJS.ErrnoException).code==='ENOENT'
-// realpath may restore the on-disk spelling of a Windows path. Only accept
-// case differences after checking the file identity and each ancestor.
+// Windows realpath expands 8.3 names and restores case. Verify every pair
+// of ancestors before treating either spelling as a direct path.
 async function direct(path:string){
   const input=resolve(path),canonical=resolve(await realpath(path))
   if(input===canonical)return true
-  if(process.platform!=='win32'||input.toLowerCase()!==canonical.toLowerCase())return false
-  const a=await lstat(input,{bigint:true}),b=await lstat(canonical,{bigint:true})
-  if(a.dev!==b.dev||a.ino!==b.ino)return false
-  for(let p=input;dirname(p)!==p;p=dirname(p)){
-    if((await lstat(p)).isSymbolicLink())return false
+  if(process.platform!=='win32')return false
+  const inParts=input.split('\\'),outParts=canonical.split('\\')
+  if(inParts.length!==outParts.length||inParts[0].toLowerCase()!==outParts[0].toLowerCase())return false
+  const shortName=/^(?=[^.]{1,8}(?:\.|$))[\p{L}\p{N}!#$%&'()@^_`{}~-]+~\d+(?:\.[\p{L}\p{N}!#$%&'()@^_`{}~-]{1,3})?$/u
+  for(let i=1;i<inParts.length;i++){
+    if(inParts[i].toLowerCase()!==outParts[i].toLowerCase()&&!shortName.test(inParts[i]))return false
   }
-  return true
+  for(let p=input,cp=canonical;;p=dirname(p),cp=dirname(cp)){
+    const a=await lstat(p,{bigint:true}),b=await lstat(cp,{bigint:true})
+    if(a.isSymbolicLink()||b.isSymbolicLink()||a.dev!==b.dev||a.ino!==b.ino)return false
+    if(dirname(p)===p||dirname(cp)===cp)return p.toLowerCase()===cp.toLowerCase()
+  }
 }
 export async function regular(path:string){
   const stat=await lstat(path)
