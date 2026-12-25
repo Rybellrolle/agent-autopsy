@@ -1,14 +1,14 @@
 # Agent Autopsy
 
-## Unreleased · DeepSeek Harness v4
+## v0.4.0 · DeepSeek Harness v4
 
 The CLI now defaults to auto. Missing, empty and filtered-out sources are silent. Read failures remain visible. Mixed reports use the Agent platform dropdown.
 
-Schema 1.3 adds the dsh source and discovery warnings. The package and diagnostics versions remain 0.3.0. Native Node Zstandard reads concatenated frames with a 128 MiB cap on each of the compressed and decoded sizes. Node 20 accepts plain JSONL and provides zstdcat guidance. DSH original messages remain unavailable in HTML.
+Schema 1.3 adds the dsh source and discovery warnings. The package version is 0.4.0 and diagnostics remain at 0.3.0. Native Node Zstandard reads concatenated frames with a 128 MiB cap on each of the compressed and decoded sizes. Node 20 accepts plain JSONL and provides zstdcat guidance. DSH original messages remain unavailable in HTML.
 
 On Windows, Node 20.19.5 and 26.14.0 each reported 108 passing tests and passed three synthetic 10,000-request scale checks. Chrome passed ten synthetic checks at 1320 and 360 pixels on Node 26, including DSH alone and all three sources. Read-only checks on local v4 logs verified request counts, tool pairing, cancellations and image results without measurable text. Node 26 verified streaming header discovery and a single full archive read. Node 20 exercised the plain JSONL and compressed-file fallback paths. Truncation totals now exclude discarded orphan results.
 
-Compaction events and model-specific behavior for deepseek-chat and deepseek-reasoner still need samples. The compress tool stays in other. No Linux or hosted CI verification, package publication or demo regeneration.
+Compaction events and model-specific behavior for deepseek-chat and deepseek-reasoner still need samples. The compress tool stays in other. GitHub Actions passed on Windows and Ubuntu with Node 20 and 26 for the feature commit. The GitHub release ZIP includes the compiled CLI. npm publication is separate.
 
 ## v0.3.0 · Local verification complete, unpublished
 

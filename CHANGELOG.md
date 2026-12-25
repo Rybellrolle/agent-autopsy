@@ -2,6 +2,16 @@
 
 [English README](README.md) · [中文首页](README.zh-CN.md)
 
+## v0.4.0 · Multi-platform reports / 多平台会话报告
+
+- The CLI now scans Antigravity, Codex and DeepSeek Harness by default. Use `--source antigravity` to keep the previous scope. Missing platforms are skipped silently. Read failures still produce warnings.
+- Choose an Agent platform in a mixed HTML report to filter the entire page. DSH supports usage and tool diagnostics. Original message viewing remains available for Antigravity and Codex only.
+- DeepSeek Harness v4 supports plain JSONL on Node.js 20+ and concatenated Zstandard frames with native Node support. The compressed and decoded sizes are each limited to 128 MiB. JSON schema 1.3 adds the `dsh` source. Diagnostic rules remain at 0.3.0.
+
+- 默认扫描 Antigravity、Codex 和 DeepSeek Harness。使用 `--source antigravity` 可保持原有扫描范围。缺失的平台会静默跳过，读取失败仍会告警。
+- 混合 HTML 报告新增「Agent 平台」下拉框，可筛选整页。DSH 支持用量和工具诊断，原文查看仅适用于 Antigravity 和 Codex。
+- Node.js 20 及以上可读 DeepSeek Harness v4 明文 JSONL。具备原生 Zstandard 支持时可直读多帧压缩日志，压缩大小和解压大小各限 128 MiB。JSON 格式版本 1.3 新增 `dsh` 来源，诊断规则版本保持 0.3.0。
+
 ## v0.3.0 · Reading evidence and compatibility / 读取证据与兼容性
 
 - **Possible repeat read** means two successful, complete results for the same file and range match, with at least one uniquely inferred pairing. These findings are for review only. They do not enter the confirmed count, project rules or AI review export. Writes, compression and gaps break comparison. Overlap confidence uses the ranges that establish the overlap.

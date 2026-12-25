@@ -16,7 +16,9 @@
 
 ## 30 秒快速开始
 
-在项目根目录安装开发依赖并构建。首次安装可能需要联网。
+**使用编译好的 ZIP**　安装 Node.js 20 或更高版本，下载 [agent-autopsy-v0.4.0.zip](https://github.com/Rybellrolle/agent-autopsy/releases/download/v0.4.0/agent-autopsy-v0.4.0.zip) 并解压。在包含 `package.json` 的目录打开终端，跳过构建命令，直接执行下方的「分析本机会话」。需要读取 DeepSeek Harness 压缩日志时建议使用 Node.js 26。
+
+**从源码构建**　在项目根目录安装开发依赖并构建。首次安装可能需要联网。
 
 ```sh
 npm ci

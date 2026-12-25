@@ -1,6 +1,6 @@
 {
   "name": "agent-autopsy",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Offline Antigravity, Codex and DeepSeek Harness session diagnostics",
   "license": "MIT",
   "type": "module",

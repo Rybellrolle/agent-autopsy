@@ -16,7 +16,9 @@ Want to try it first? Open the [demo file](docs/demo.html) on GitHub, select **D
 
 ## 30-second quick start
 
-From the project root, install the development dependencies and build. The first install may need internet access.
+**Ready-to-run ZIP** — Install Node.js 20 or later. Download [agent-autopsy-v0.4.0.zip](https://github.com/Rybellrolle/agent-autopsy/releases/download/v0.4.0/agent-autopsy-v0.4.0.zip), extract it and open a terminal in the folder containing `package.json`. Skip the build commands and go straight to **Analyze local sessions**. Node.js 26 supports compressed DeepSeek Harness logs.
+
+**From source** — In the project root, install the development dependencies and build. The first install may need internet access.
 
 ```sh
 npm ci
