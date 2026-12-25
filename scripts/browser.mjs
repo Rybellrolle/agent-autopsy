@@ -20,6 +20,14 @@ const synthetic=sampleLog().map(row=>JSON.stringify(row)).join('\n')
 writeFileSync(codexLog,synthetic)
 const codexFile=join(dir,'codex.html')
 execFileSync(process.execPath,['dist/cli.js','--source','codex','--path',codexLog,'--no-open','--out',codexFile])
+const dshLog=join(dir,'session.v4.jsonl'),dshFile=join(dir,'dsh.html')
+writeFileSync(dshLog,[
+  {type:'session',version:4,id:'PRIVATE-dsh'},
+  {type:'user/message',data:{source:{kind:'user'}}},
+  {type:'assistant/message',time:1700000000000,data:{message:{source:{model:'deepseek-flash'}},
+    usage:{inputTokens:12,outputTokens:5,cacheReadTokens:3,cacheWriteTokens:0,totalTokens:20}}}
+].map(x=>JSON.stringify(x)).join('\n'))
+execFileSync(process.execPath,['dist/cli.js','--source','dsh','--path',dshLog,'--no-open','--out',dshFile])
 function checks(synthetic,antigravity){
   const el=id=>document.getElementById(id)
   const check=(ok,msg)=>{if(!ok)throw Error(msg)}
@@ -31,7 +39,40 @@ function checks(synthetic,antigravity){
     }
   }
   async function run(){
+    function platform(key){
+      const select=el('platform')
+      select.value=key
+      select.dispatchEvent(new Event('change'))
+      check(el('platform').value===key&&document.activeElement===el('platform'),'platform selection and focus')
+    }
     const sources=JSON.parse(el('data').textContent).sources
+    if(sources.includes('dsh')){
+      const mixed=sources.length===3,toggle=el('showMessages'),panel=el('conversation')
+      if(mixed){
+        check(el('period').textContent.includes('Antigravity · Codex · DSH'),'three sources')
+        check(Array.from(el('platform').options,o=>o.text).join('|')==='All|Antigravity|Codex|DSH'&&el('session').length===4,'DSH filter')
+        platform('dsh')
+        check(el('coverage').textContent.includes('Compressed DSH logs skipped'),'DSH warning')
+        check(el('coverage').textContent.includes('S05 · Unreadable DSH log'),'anonymous DSH warning')
+      }else check(!el('sourceFilter').childElementCount,'single source hidden')
+      el('timelineBox').open=true
+      check(el('session').length===1&&el('period').textContent.startsWith('DeepSeek Harness'),'DSH name')
+      check(toggle.disabled&&!el('folder-dsh')&&!panel.lastChild.shadowRoot.textContent,'DSH private area')
+      check(panel.innerText.includes('does not yet support'),'English DSH fallback')
+      el('language').click()
+      check(panel.innerText.includes('DeepSeek Harness 暂不支持在报告中查看原文'),'Chinese DSH fallback')
+      check(document.documentElement.scrollWidth<=innerWidth,'DSH overflow')
+      if(mixed){
+        platform('codex')
+        check(!toggle.disabled&&!el('coverage').textContent.includes('已跳过 DSH'),'Codex restored')
+        platform('antigravity')
+        check(el('session').length===2&&el('platform').selectedOptions[0].text==='Antigravity','Antigravity platform')
+        platform('all')
+        check(el('session').length===4,'three sources restored')
+      }
+      check(!performance.getEntriesByType('resource').some(r=>/^https?:/.test(r.name)),'DSH external request')
+      return 'PASS '+innerWidth
+    }
     if(sources.length===1&&sources[0]==='codex'){
       check(el('period').textContent.startsWith('Codex'),'single subtitle')
       check(!el('sourceFilter').childElementCount,'single source hidden')
@@ -114,7 +155,8 @@ function checks(synthetic,antigravity){
       check(drawn.some(x=>x.includes('/   Codex')),'Codex card')
       el('close').click()
       el('usage-days').click()
-      el('source-codex').click()
+      check(el('platform').length===3,'only available platforms')
+      platform('codex')
       check(count()==='1' && session.length===1 && !el('planScope').checked && !el('plan').querySelector('article'),'Codex filter')
       check(el('coverage').textContent.includes('S03') && !el('usage').textContent.includes('S01'),'coverage and trend')
       check(el('coverage').firstChild.textContent.includes('Record issues in 1 conversation') &&
@@ -128,11 +170,11 @@ function checks(synthetic,antigravity){
       check(cx.textContent.includes('已匹配 1 / 1') && el('conversation').textContent.includes('上传'),'localized match')
       check(el('coverage').firstChild.textContent.includes('1 个会话存在记录异常') &&
         el('coverage').firstChild.textContent.includes('发现 2 项提示'),'localized coverage')
-      el('source-antigravity').click()
+      platform('antigravity')
       check(el('stats').querySelectorAll('strong')[1].textContent==='13' && el('stats').textContent.includes('其中 12 次有完整用量记录'),'partial usage coverage')
       check(count()==='2' && session.length===2 && el('question').hidden && !el('coverage').textContent.includes('S03'),'Antigravity filter')
       check(el('plan').querySelector('article') && ag.textContent.includes('1 / 2'),'restore cards and files')
-      el('source-all').click()
+      platform('all')
       check(count()==='3' && session.length===3 && cx.textContent.includes('1 / 1'),'all sources restored')
       toggle.click()
       check(!toggle.checked&&!shadow.textContent&&cx.textContent.includes('0 / 1')&&ag.textContent.includes('0 / 2'),'clear both')
@@ -364,6 +406,17 @@ const mixed=offline.replace(/(<script type="application\/json" id="data">)(.*?)(
 }).replace('</body>','<script>('+checks.toString()+')('+JSON.stringify(synthetic)+','+JSON.stringify(demoLogs()[0].join('\n'))+')</script></body>')
 assert.doesNotMatch(offline,/Fictional question|Fictional answer|HIDDEN-/)
 const single=offline.replace('</body>','<script>('+checks.toString()+')('+JSON.stringify(synthetic)+')</script></body>')
+const dsh=readFileSync(dshFile,'utf8').replace('</body>','<script>('+checks.toString()+')()</script></body>')
+assert.doesNotMatch(dsh,/PRIVATE-dsh/)
+const triple=mixed.replace(/(<script type="application\/json" id="data">)(.*?)(<\/script>)/,(_,start,json,end)=>{
+  const report=JSON.parse(json),sample=JSON.parse(dsh.match(/id="data">(.*?)<\/script>/)[1])
+  report.sources.push('dsh')
+  report.warnings.push('dsh-compressed-skipped','dsh-unreadable-S05')
+  report.sessions.push({...sample.sessions[0],id:'S04'})
+  for(const k of ['requests','complete','uncachedInput','cacheRead'])report.summary[k]+=sample.summary[k]
+  report.summary.hitRate=report.summary.cacheRead/(report.summary.uncachedInput+report.summary.cacheRead)
+  return start+JSON.stringify(report).replaceAll('<','\\u003c')+end
+})
 // Virtual time can expire before File.text() completes. Use a private DevTools
 // pipe to receive the iframe result in real time, with the same 30s process limit.
 async function runBrowser(width){
@@ -410,13 +463,13 @@ async function runBrowser(width){
     await closed
   }
 }
-for(const fixture of [demo,mixed,single]){
+for(const fixture of [demo,mixed,single,dsh,triple]){
   const child=join(dir,'fixture.html')
   writeFileSync(child,fixture)
   for(const width of [1320,360]){
     writeFileSync(file,'<!doctype html><body><script>onmessage=e=>{if(e.source===frames[0])reportFixtureResult(e.data)}</script><iframe width="'+width+'" height="900" src="fixture.html"></iframe></body>')
     const result=await runBrowser(width)
-    console.log(fixture===demo?'Antigravity':fixture===mixed?'Mixed':'Codex',result)
+    console.log(fixture===demo?'Antigravity':fixture===mixed?'Mixed':fixture===single?'Codex':fixture===dsh?'DSH':'Three sources',result)
     assert.equal(result,'PASS '+width)
   }
 }

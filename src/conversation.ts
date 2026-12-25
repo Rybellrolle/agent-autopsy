@@ -119,7 +119,7 @@ export function matchConversation(text:string,sessions:ReportSession[],includeMe
       catch{return null}
     }
   }
-  if(sessions.every(s=>s.source==='codex'))return null
+  if(!sessions.some(s=>s.source==='antigravity'))return null
   const frames:Frame[]=[]
   const requests:{step:number;time:string|null;uncachedInput:number|null;cacheRead:number|null;status:string}[]=[]
   let first:Message|null=null,prompt:Message|null=null,events:Event[]=[]
@@ -158,7 +158,7 @@ export function matchConversation(text:string,sessions:ReportSession[],includeMe
   }
   // A log may have grown since the scan. Require a unique complete prefix,
   // including a timestamp, rather than guessing from the directory order.
-  const matches=sessions.filter(s=>s.source!=='codex'&&s.turns.length<=requests.length&&s.turns.some(x=>x.time)&&s.turns.every((turn,i)=>{
+  const matches=sessions.filter(s=>s.source==='antigravity'&&s.turns.length<=requests.length&&s.turns.some(x=>x.time)&&s.turns.every((turn,i)=>{
     const r=requests[i]
     return turn.step===r.step&&turn.time===r.time&&turn.status===r.status&&
       turn.uncachedInput===r.uncachedInput&&turn.cacheRead===r.cacheRead

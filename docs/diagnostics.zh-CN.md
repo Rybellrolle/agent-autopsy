@@ -4,9 +4,13 @@
 
 ## 多来源统计
 
-运行 `node dist/cli.js --source codex --no-open` 分析本机 Codex 会话。默认查找用户主目录下的 `.codex/sessions`，设置 CODEX_HOME 时使用其中的 sessions。`--source auto` 同时扫描两个默认来源，缺少一个时在覆盖情况提示。指定 --path 后只识别该范围内的日志。Codex 文件需以 session_meta 开头。演示数据使用 Antigravity。
+运行 `node dist/cli.js --source codex --no-open` 分析本机 Codex 会话。默认查找用户主目录下的 `.codex/sessions`，设置 CODEX_HOME 时使用其中的 sessions。默认使用 `--source auto` 扫描三个平台。目录缺失、为空或筛选无匹配时静默跳过，读取失败时在覆盖情况中提示。指定 --path 后只识别该范围内的日志。Codex 文件需以 session_meta 开头。演示数据使用 Antigravity。
 
-JSON schema **1.2** 保留来源字段，新增 `suspectedDuplicate` 诊断分类、`media` 类别、新告警码和可选的会话级 `warningCounts`。使用严格校验的程序需同步更新。诊断规则版本为 **0.3.0**。首轮比较按来源、模型和缓存读取状态分组。整体命中率为缓存读取总量除以输入总量，分母为零时为空。
+JSON schema **1.3** 扩展来源枚举 `dsh` 并增加 DSH 发现告警。1.2 已引入 `suspectedDuplicate` 诊断分类、`media` 类别、新告警码和可选的会话级 `warningCounts`。使用严格校验的程序需同步更新。诊断规则版本为 **0.3.0**。首轮比较按来源、模型和缓存读取状态分组。整体命中率为缓存读取总量除以输入总量，分母为零时为空。
+
+DeepSeek Harness v4（`--source dsh`）默认读取 `$DSH_HOME/sessions` 或 `~/.dsh/sessions`，JSONL 首行为 `session`。Node 内置 Zstandard 可直读多帧拼接日志，压缩文件和解压结果各限 128 MiB。缺少该能力时，扫描目录会提示 `dsh-compressed-skipped`，单文件请升级 Node 或用 zstdcat 解压到私有 JSONL 文件。Node 支持流式解压时，发现阶段只读取首条非空记录，解析时再校验完整压缩日志。会话头读取失败统一提示一次 `dsh-unreadable`。后续读取失败时附加匿名报告编号，例如 `dsh-unreadable-S01`。截断计数只包含保留在请求组中的工具返回。
+
+每条有效 `assistant/message` 的用量字段须为非负安全整数，满足 `inputTokens + outputTokens + cacheReadTokens + cacheWriteTokens = totalTokens`。输入为未缓存量，缓存写入单列，推理量为空。按消息 ID 或事件序号去重，排除中断请求。只按用户来源的消息分组提问。工具按调用 ID 配对，未知事件中断比较，`compress` 工具不作为压缩边界。HTML 暂不支持查看 DSH 原文。
 
 Antigravity 的 input_tokens 为未缓存输入。Codex 的 input_tokens 已包含 cached_input_tokens，未缓存输入取差值。output_tokens 已包含 reasoning_output_tokens。以 token_count 的单次用量为准，核对累计增量和可用的 token_usage_record，不叠加重复快照。缺失必需字段或数值矛盾时跳过并告警。单独的 token_usage_record 不计入汇总。任务中止保留此前可靠计量。Codex 提问按 task_started 分组。
 
@@ -59,9 +63,9 @@ Antigravity 的 input_tokens 为未缓存输入。Codex 的 input_tokens 已包�
 
 ### 对话定位
 
-混合报告顶部的「全部 / Antigravity / Codex」筛选整页。「只看当前这条」仅缩小建议范围。点「换会话 ↓」可跳到按来源分组的会话列表。
+混合报告顶部的「全部 / Antigravity / Codex / DSH」筛选整页。「只看当前这条」仅缩小建议范围。点「换会话 ↓」可跳到按来源分组的会话列表。
 
-在「显示对话原文」旁，可直接选任一来源的文件夹或单个文件。两边分别显示匹配数和可复制的 Windows 默认路径。选择文件后会开启原文显示。浏览器弹窗可能显示「上传」，文件仅在本机读取，不会联网。切换来源或会话会保留两边的选择，关闭开关会同时清空。
+在「显示对话原文」旁，可直接选 Antigravity 或 Codex 的文件夹或单个文件。两边分别显示匹配数和可复制的 Windows 默认路径。选择文件后会开启原文显示。浏览器弹窗可能显示「上传」，文件仅在本机读取，不会联网。切换来源或会话会保留两边的选择，关闭开关会同时清空。
 
 报告按请求步骤、时间、模型、用量及任务边界核对完整请求前缀。只有唯一匹配且能确认请求归属时，才展示明确记录的用户提问、工具类别和当前请求的可见进度说明或最终回答。仅调用工具的步骤可能没有回答。缺少可见消息证据、任务归属冲突或存在多个匹配时，相应原文不展示。不会展示内部推理、系统上下文、原始命令和工具输出。索引用于定位，不能验证日志真伪。
 

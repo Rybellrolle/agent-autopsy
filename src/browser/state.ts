@@ -1,4 +1,4 @@
-import type {Report,Source} from '../types.js'
+import {SOURCE_LABELS,type Report,type Source} from '../types.js'
 import {usage as aggregate} from '../usage.js'
 
 export const ui={
@@ -24,9 +24,11 @@ export const total = (turn:Report['sessions'][number]['turns'][number])=>
 export const mode=byId('mode') as HTMLSelectElement
 export const timelineBox=byId('timelineBox') as HTMLDetailsElement
 export const diagnostics=byId('diagnostics') as HTMLDetailsElement
+export const sourceOrder=['antigravity','codex','dsh'] as const
+export const shortLabel=(key:Source)=>key==='dsh'?'DSH':SOURCE_LABELS[key]
 export function sourceName(list:Report['sessions']){
-  const codex=list.some(s=>s.source==='codex')
-  return codex?(list.some(s=>s.source==='antigravity')?'Antigravity · Codex':'Codex'):'Antigravity'
+  const keys=sourceOrder.filter(key=>list.some(s=>s.source===key))
+  return keys.length===1?SOURCE_LABELS[keys[0]]:keys.map(shortLabel).join(' · ')
 }
 export let source:Source|'all'='all'
 export let sources=sourceName(report.sessions)
@@ -34,9 +36,9 @@ export let breakdown=aggregate(report.sessions)
 export const current = ()=>report.sessions[Number(session.value)]
 export function populateSessions(){
   session.replaceChildren()
-  for(const key of ['antigravity','codex'] as const){
+  for(const key of sourceOrder){
     const group=node('optgroup')
-    group.label=key==='codex'?'Codex':'Antigravity'
+    group.label=SOURCE_LABELS[key]
     report.sessions.forEach((s,i)=>{
       if(s.source===key)group.append(new Option(s.id+(s.parent?' ← '+s.parent:''),String(i)))
     })

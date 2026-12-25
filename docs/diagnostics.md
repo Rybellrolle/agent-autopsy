@@ -4,9 +4,13 @@
 
 ## Multiple sources
 
-Run `node dist/cli.js --source codex --no-open` for Codex sessions under CODEX_HOME or the default home directory's .codex/sessions. Use --source auto for both defaults. Coverage identifies missing sources. With --path, detection stays inside the specified input. Codex files must start with session_meta. The demo uses Antigravity.
+Run `node dist/cli.js --source codex --no-open` for Codex sessions under CODEX_HOME or the default home directory's .codex/sessions. The default `--source auto` checks all three platforms. Missing or empty directories and unmatched filters generate no source warnings. Coverage reports read failures. With --path, detection stays inside the specified input. Codex files must start with session_meta. The demo uses Antigravity.
 
-JSON schema **1.2** retains source fields and adds the `suspectedDuplicate` rule, `media` category, new warning codes and optional per-session `warningCounts`. Update strict validators. The diagnostics version is **0.3.0**. First-request peers share source, model and cache state. Overall reuse divides total cache reads by total measured input, with null for zero input.
+JSON schema **1.3** adds `dsh` to the source enum and DSH discovery warnings. Schema 1.2 introduced the `suspectedDuplicate` rule, `media` category, new warning codes and optional per-session `warningCounts`. Update strict validators. The diagnostics version is **0.3.0**. First-request peers share source, model and cache state. Overall reuse divides total cache reads by total measured input, with null for zero input.
+
+DeepSeek Harness v4 (`--source dsh`) reads `$DSH_HOME/sessions` or `~/.dsh/sessions`. A JSONL session starts with `session`. Native Node Zstandard can decode concatenated frames, with a 128 MiB limit each on compressed and decoded data. Without it, directory scans flag `dsh-compressed-skipped`. For a single compressed file, upgrade Node or use zstdcat to create private JSONL. Discovery streams the first nonblank line when Node provides a streaming decoder. Parsing validates the full archive. Header read failures share a single `dsh-unreadable` warning. A later read failure uses an anonymous report number, for example `dsh-unreadable-S01`. Only retained tool results count toward truncation coverage.
+
+Each measured `assistant/message` requires nonnegative safe integers satisfying `inputTokens + outputTokens + cacheReadTokens + cacheWriteTokens = totalTokens`. Input is uncached. Cache writes remain separate, reasoning is null. Message IDs and sequence numbers identify repeats. Interrupted requests are excluded. Only user-origin messages start question groups. Tool calls match results by ID. Unknown events break comparisons. The `compress` tool does not establish a compression boundary. DSH original messages are unavailable in HTML.
 
 Antigravity input_tokens excludes cache reads. Codex input_tokens includes cached_input_tokens, and output_tokens includes reasoning_output_tokens. Single-request token_count values are checked against cumulative changes and available token_usage_record data. Repeated snapshots count once. Missing required values and inconsistencies trigger warnings and exclusion. Standalone usage records are not counted. Aborts preserve prior measured requests. Codex question groups follow task_started.
 
@@ -45,9 +49,9 @@ Questions need at least one measured request to appear. The trace includes faile
 
 ### Locate the conversation
 
-In a mixed report, **All / Antigravity / Codex** filters the entire page. **Only this conversation** narrows suggestions alone. **Change conversation ↓** opens the grouped timeline selector.
+In a mixed report, **All / Antigravity / Codex / DSH** filters the entire page. **Only this conversation** narrows suggestions alone. **Change conversation ↓** opens the grouped timeline selector.
 
-Under **Show original messages**, choose either source’s folder directly or pick one file. Each source shows its own match count and Windows path. Selecting files enables message display. A browser may call this “Upload”, but the report reads files locally. Switching sessions or filters keeps both selections. Turn off the switch before screen sharing to clear both.
+Under **Show original messages**, choose the Antigravity or Codex folder directly or pick one file. Each source shows its own match count and Windows path. Selecting files enables message display. A browser may call this “Upload”, but the report reads files locally. Switching sessions or filters keeps both selections. Turn off the switch before screen sharing to clear both.
 
 The viewer checks the request prefix by step, timestamp, model, usage and task boundaries. A unique match with confirmed ownership shows explicit user text, tool categories and visible progress or the final answer for that request. Tool-only steps may have no reply. Ambiguous or unconfirmed messages stay hidden. Internal reasoning, injected context, commands and tool output are excluded. Matching does not authenticate log contents.
 

@@ -1,4 +1,4 @@
-import {ui,report,full,source,sources,setSource,byId,node,t,num,rate,mode} from './state.js'
+import {ui,report,full,source,sources,sourceOrder,shortLabel,setSource,byId,node,t,num,rate,mode} from './state.js'
 import {localDay} from '../usage.js'
 import {label,warningHelp} from './labels.js'
 import {recommendations} from './plan.js'
@@ -9,19 +9,23 @@ function sourceControls(){
   const bar=byId('sourceFilter')
   bar.replaceChildren()
   if(full.sources.length<2)return
-  bar.setAttribute('aria-label',t('Report source','整页来源'))
-  for(const key of ['all','antigravity','codex'] as const){
-    const button=node('button',key==='all'?t('All','全部'):key==='codex'?'Codex':'Antigravity',key===source?'active':'')
-    button.id='source-'+key
-    button.setAttribute('aria-pressed',String(key===source))
-    button.onclick=()=>{
-      if(key===source)return
-      setSource(key)
-      chooseSession(true)
-      byId('source-'+key).focus()
-    }
-    bar.append(button)
+  const label=node('label',t('Agent platform','Agent 平台'))
+  const select=node('select')
+  label.htmlFor=select.id='platform'
+  bar.setAttribute('aria-label',label.textContent!)
+  const keys=['all',...sourceOrder.filter(key=>full.sources.includes(key))] as const
+  for(const key of keys){
+    const name=key==='all'?t('All','全部'):shortLabel(key)
+    select.add(new Option(name,key,false,key===source))
   }
+  select.onchange=()=>{
+    const key=keys[select.selectedIndex]
+    if(!key||key===source)return
+    setSource(key)
+    chooseSession(true)
+    byId('platform').focus()
+  }
+  bar.append(label,select)
 }
 export function refresh(openFindings?:boolean[]) {
   document.documentElement.lang=t('en','zh-CN')
@@ -64,7 +68,13 @@ export function refresh(openFindings?:boolean[]) {
     metric(t('Cache hit rate','缓存命中率'),rate(summary.hitRate),summary.complete?
       num(summary.cacheRead)+t(' tokens read',' 缓存读取 Token'):t('No data','暂无数据'))
   }
-  const warnings=[...report.warnings.map(code=>({code,id:'',count:1})),...report.sessions.flatMap(s=>s.warnings.map(code=>({code,id:s.id,count:s.warningCounts?.[code]??1})))]
+  const warnings=report.warnings.map(code=>{
+    const match=/^dsh-unreadable-(S\d+)$/.exec(code)
+    return {code:match?'dsh-unreadable':code,id:match?.[1]??'',count:1}
+  })
+  for(const s of report.sessions){
+    for(const code of s.warnings)warnings.push({code,id:s.id,count:s.warningCounts?.[code]??1})
+  }
   const coverage=byId('coverage')
   const affected=report.sessions.filter(s=>s.warnings.length).length
   const heading=node('summary',ui.expert?

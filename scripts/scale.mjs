@@ -1,5 +1,6 @@
 import {DIAGNOSTICS_VERSION,SCHEMA_VERSION} from '../dist/versions.js'
 import assert from 'node:assert/strict'
+import {parseDsh} from '../dist/adapters/dsh/parser.js'
 import {parseCodex} from '../dist/adapters/codex/parser.js'
 import {parseSession} from '../dist/parser.js'
 import {diagnose,summarize} from '../dist/diagnostics.js'
@@ -46,3 +47,20 @@ assert.equal(codex.warningCounts['duplicate-usage'],count/100)
 assert.ok(codex.warnings.every(w=>w==='duplicate-usage'))
 assert.deepEqual(summarize(codex.turns),{requests:count,complete:count,uncachedInput:count*20,cacheRead:count*80,hitRate:.8})
 console.log({codexRequests:count,ignoredDuplicates:codex.warningCounts['duplicate-usage'],elapsedMs:Math.round(performance.now()-codexStart)})
+
+function* dshEvents(){
+  yield JSON.stringify({type:'session',version:4,id:'synthetic'})
+  const usage={inputTokens:20,outputTokens:10,cacheReadTokens:80,cacheWriteTokens:2,totalTokens:112}
+  for(let seq=1;seq<=count;seq++){
+    const message={id:String(seq),source:{model:'deepseek-flash'}}
+    yield JSON.stringify({type:'assistant/message',seq,data:{message,usage}})
+    yield JSON.stringify({type:'tool/call',data:{name:'pwsh',callId:message.id}})
+    yield JSON.stringify({type:'tool/result',data:{message:{toolCallId:message.id,content:'synthetic'}}})
+  }
+}
+const dshStart=performance.now()
+const dsh=await parseDsh('S03',dshEvents())
+assert.deepEqual(dsh.warnings,[])
+assert.deepEqual(summarize(dsh.turns),summarize(codex.turns))
+assert.ok(dsh.turns.every(t=>t.results.length===1&&t.results[0].attribution==='exact'))
+console.log({dshRequests:count,elapsedMs:Math.round(performance.now()-dshStart)})

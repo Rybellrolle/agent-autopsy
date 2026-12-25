@@ -1,4 +1,4 @@
-import type {ReportSession} from './types.js'
+import {SOURCE_LABELS,type ReportSession} from './types.js'
 
 export function localDay(time:string|null){
   const date=time?new Date(time):null
@@ -39,7 +39,7 @@ export function usage(sessions:ReportSession[]){
       return row
     }
     add(days,localDay(turn.time))
-    add(models,mixed?(s.source==='codex'?'Codex':'Antigravity')+' · '+turn.model:turn.model)
+    add(models,mixed?SOURCE_LABELS[s.source]+' · '+turn.model:turn.model)
     if(turn.promptStep!=null)add(prompts,s.id+' #'+turn.promptStep).prompt=turn.promptStep
     else add(turn.systemStarted?system:unlinked,s.id)
   }))

@@ -25,11 +25,11 @@ async function main(){
     console.log(`agent-autopsy ${version} — offline session diagnostics
 Usage: agent-autopsy [options]
 
-  --source antigravity|codex|auto   Default: antigravity. Auto checks both sources.
+  --source antigravity|codex|dsh|auto   Default: auto. Missing sources are skipped silently.
   --path <file|dir>                Use a local log or directory. Links are rejected.
   --session <id>                   Select a source session ID.
   --days <n>                       Include full sessions updated in the last n days.
-  --demo                           Synthetic data only. Excludes path, session, days and Codex.
+  --demo                           Synthetic data only. Excludes path, session, days, Codex and DSH.
   --out <file>                     HTML output (default: agent-autopsy-report.html).
   --no-open                        Do not launch a browser.
   --short-paths                    Embed filenames in private HTML only.
@@ -38,11 +38,13 @@ Usage: agent-autopsy [options]
   -v, --version                    Print the installed version.
   -h, --help                       Show this help.
 
-Default folders: ~/.gemini/antigravity/brain and $CODEX_HOME/sessions (~/.codex/sessions).
+Default folders: ~/.gemini/antigravity/brain, $CODEX_HOME/sessions (~/.codex/sessions),
+and $DSH_HOME/sessions (~/.dsh/sessions). DSH .zstd requires native Node Zstandard or zstdcat.
 Existing files are preserved. No network connection or API key is required.
 
 Examples:
-  agent-autopsy --source auto --no-open --out review.html
+  agent-autopsy --no-open --out review.html
+  agent-autopsy --source dsh --days 7 --no-open
   agent-autopsy --source codex --days 7 --json`)
     return
   }
@@ -85,7 +87,7 @@ main().catch(error=>{
     // Never echo the message, source line, local path or user-provided data.
     const frames=(error.stack??'').split('\n').filter(s=>/^\s+at /.test(s))
     const locations=frames.flatMap(line=>{
-      const match=/\/dist\/((?:adapters\/(?:codex\/|antigravity\/)?)?[a-zA-Z]+\.js:\d+:\d+)\)?$/.exec(line)
+      const match=/\/dist\/((?:adapters\/(?:codex\/|dsh\/|antigravity\/)?)?[a-zA-Z]+\.js:\d+:\d+)\)?$/.exec(line)
       return match?[match[1]]:[]
     })
     console.error('Debug:',error instanceof UsageError?'usage':'analysis',...locations.slice(0,6))

@@ -4,6 +4,8 @@ dist/
 *.tgz
 agent-autopsy-report.html
 /report-*.html
+/agent-platforms-*.html
+/dsh-report-*.html
 /weekly.html
 /report.json
 /report-*.json

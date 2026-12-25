@@ -2,7 +2,7 @@
 
 **Diagnose your AI coding agent without another AI.**
 
-See which requests use the most tokens in your local Antigravity and Codex sessions. Explore the results offline in a single HTML file.
+See which requests use the most tokens in your local Antigravity, Codex and DeepSeek Harness sessions. Explore the results offline in a single HTML file.
 
 [简体中文](README.zh-CN.md) · MIT · Node.js 20+ · Zero runtime dependencies · Offline
 
@@ -23,10 +23,10 @@ npm ci
 npm run build
 ```
 
-**Analyze local sessions** from both sources.
+**Analyze local sessions** from all three sources.
 
 ```sh
-node dist/cli.js --source auto
+node dist/cli.js
 ```
 
 The CLI saves `agent-autopsy-report.html` in the current directory and asks your system to open it. If you have no logs yet, start with the demo below.
@@ -74,9 +74,11 @@ The review summary includes only eligible anonymous categories and counts. In Ex
 
 ### Sources and filters
 
-`--source auto` looks in `~/.gemini/antigravity/brain` and `~/.codex/sessions`. If you set `CODEX_HOME`, Codex uses its `sessions` directory. Check **How we assessed this** for warnings about missing sources.
+By default, `--source auto` looks in `~/.gemini/antigravity/brain`, `~/.codex/sessions` and `~/.dsh/sessions`. If you set `CODEX_HOME`, Codex uses its `sessions` directory. Missing directories, empty directories and sources without matching sessions are skipped silently. Read failures appear in **How we assessed this**. If no sessions match anywhere, the command exits with an error.
 
-In mixed reports, **All / Antigravity / Codex** filters the entire page. **Only this conversation** narrows the suggestions alone.
+Run `agent-autopsy --source dsh --days 7 --no-open` for DeepSeek Harness v4. Set `DSH_HOME` to override the directory containing `sessions`. Plain JSONL works on Node 20+. Reading `.jsonl.zstd` requires native Node Zstandard support. Otherwise, upgrade Node or use `zstdcat session.v4.jsonl.zstd > fresh-session.jsonl` with a new private output file. Directory scans warn about skipped compressed logs. Original message viewing is unavailable for DSH.
+
+In mixed reports, **All / Antigravity / Codex / DSH** filters the entire page. **Only this conversation** narrows the suggestions alone.
 
 ### View original messages on demand
 
@@ -88,11 +90,11 @@ The viewer shows messages only when it can uniquely match the request and confir
 
 | Option | Behavior |
 | --- | --- |
-| `--source` | `antigravity` (default), `codex` or `auto`. |
-| `--path <path>` | A Codex session JSONL, sessions or date directory, or one transcript.jsonl, a session directory or a brain root. Linked paths are skipped or rejected. |
-| `--session <id>` | Match the Antigravity directory name or Codex metadata session ID exactly. |
+| `--source` | `auto` (default), `antigravity`, `codex` or `dsh`. |
+| `--path <path>` | A DSH file or directory, a Codex session JSONL, sessions or date directory, or one transcript.jsonl, a session directory or a brain root. Linked paths are skipped or rejected. |
+| `--session <id>` | Match the Antigravity directory name or Codex / DSH metadata session ID exactly. |
 | `--days <n>` | Select entire sessions whose main file changed within the past n × 24 hours. Positive integers only. |
-| `--demo` | Synthetic events only. Excludes `--path`, `--session`, `--days` and `--source codex`. |
+| `--demo` | Synthetic events only. Excludes `--path`, `--session`, `--days` and explicit Codex or DSH sources. |
 | `--out <file>` | Write HTML without replacing existing files. |
 | `--no-open` | Skip automatic browser launch. |
 | `--json [file]` | Redacted JSON only. Defaults to stdout. Excludes --out and --short-paths. |

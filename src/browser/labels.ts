@@ -14,7 +14,11 @@ export function warningHelp(code:string){
     case 'invalid-call':
       return t('A tool call lacks usable arguments. File comparisons may be incomplete. Check paths and start and end lines.',
         '部分工具参数缺失或格式有误。请核对文件路径、起始行和结束行。')
-    case 'antigravity-no-matches':case 'codex-no-matches':
+    case 'dsh-compressed-skipped':
+      return t('Upgrade Node or decompress .zstd logs with zstdcat.','请升级 Node 或用 zstdcat 解压 .zstd 日志。')
+    case 'dsh-unreadable':
+      return t('Check permissions and log format. For .zstd files, both compressed and decoded sizes must be at most 128 MiB.','请检查权限和日志格式。对于 .zstd 文件，压缩大小和解压大小均不得超过 128 MiB。')
+    case 'dsh-no-matches':case 'antigravity-no-matches':case 'codex-no-matches':
       return t('No matching local logs for this source. Other sources are still included.','该来源没有匹配的本机日志，其他来源照常统计。')
     case 'duplicate-usage':return t('Repeated usage snapshot counted once.','重复用量快照仅计一次。')
     case 'cancelled':return t('The task stopped. Earlier measured requests remain included.','任务已中止，保留之前已计量的请求。')
@@ -42,6 +46,7 @@ export function label(key:string) {
     'antigravity-no-matches':'Antigravity 无匹配日志','codex-no-matches':'Codex 无匹配日志','duplicate-usage':'重复用量快照',
     'missing-result':'工具返回不足','surplus-result':'工具返回多余','unknown-model':'模型未知',
     'invalid-call':'工具调用字段无效','unknown-status':'状态未知','invalid-usage':'用量无效','incomplete-usage':'用量不完整','group-mismatch':'工具调用与返回不匹配',
+    'dsh-no-matches':'DSH 无匹配日志','dsh-unreadable':'DSH 日志不可读','dsh-compressed-skipped':'已跳过 DSH 压缩日志',
     'codex-unreadable':'Codex 目录不可读','antigravity-unreadable':'Antigravity 目录不可读',
     'full-discarded':'补全暂存未采用','full-malformed':'完整日志格式异常','aborted-no-new-usage':'任务中止前未见新用量',
     'full-invalid':'完整日志记录无效','full-unavailable':'完整日志不可读','full-incomplete':'未能补全全部返回','invalid-step':'步骤无效','invalid-line':'记录损坏',
@@ -50,6 +55,7 @@ export function label(key:string) {
   }
   if(ui.chinese&&warnings[key])return warnings[key]
   const labels:Record<string,string>={
+    'dsh-no-matches':'No matching DSH logs','dsh-unreadable':'Unreadable DSH log','dsh-compressed-skipped':'Compressed DSH logs skipped',
     group:t('Group','调用组'),missing:t('Missing','缺失'),
     suspectedDuplicate:t('Possible repeat read','疑似重复读取'),duplicate:t('File repeater','文件复读机'),attempt:t('Read attempt','读取尝试'),overlap:t('Overlapping read','区间重叠'),page:t('Pagination','分页读取'),modified:t('After edit','修改后复查'),restored:t('Restored context','压缩后恢复'),uncertain:t('Uncertain','证据不足'),
     drop:t('Cache drop','缓存骤降'),startup:t('First input','首轮输入'),carry:t('Potential carry','潜在携带量'),

@@ -32,7 +32,7 @@ export function conversationView(report:Report,match:typeof matchConversation,
   let active:Conversation|null=null
   const localTime=(time:string|null)=>time?new Date(time).toLocaleString(t('en-GB','zh-CN'),{hour12:false}):'—'
 
-  function picker(key:Source){
+  function picker(key:'antigravity'|'codex'){
     const codex=key==='codex',name=codex?'Codex':'Antigravity'
     const sessions=report.sessions.filter(s=>s.source===key)
     const path=codex?'%USERPROFILE%\\.codex\\sessions':'%USERPROFILE%\\.gemini\\antigravity\\brain'
@@ -108,7 +108,7 @@ export function conversationView(report:Report,match:typeof matchConversation,
       toggle.checked=true
       const token=revision
       attempted=indexing=true
-      if(current().key===key)resetMessage()
+      if(current()?.key===key)resetMessage()
       paint()
       for(const f of list){
         try{
@@ -123,7 +123,7 @@ export function conversationView(report:Report,match:typeof matchConversation,
         }
       }
       indexing=false
-      if(current().key===key)await readCurrent()
+      if(current()?.key===key)await readCurrent()
       else paint()
     }
     function update(){
@@ -137,13 +137,16 @@ export function conversationView(report:Report,match:typeof matchConversation,
       status.textContent=(indexing?t('Matching… ','正在匹配… '):t('Matched ','已匹配 '))+count+' / '+sessions.length+
         (empty?t(' · No log files found. Choose another folder.',' · 未找到日志文件，请重新选择文件夹。'):'')+
         (skipped?t(' · Some logs were unreadable, unmatched or conflicting.',' · 部分日志不可读、未匹配或有冲突。'):'')
-      box.classList.toggle('needed',current().key===key&&!files.get(sid))
+      box.classList.toggle('needed',current()?.key===key&&!files.get(sid))
     }
     return {key,files,sessions,clear,example,update,button:folder.hidden?one:folder,
       get attempted(){return attempted},get indexing(){return indexing}}
   }
-  const pickers={antigravity:picker('antigravity'),codex:picker('codex')}
-  const current=()=>pickers[report.sessions.find(s=>s.id===sid)?.source??'antigravity']
+  const pickers:Partial<Record<Source,ReturnType<typeof picker>>>={antigravity:picker('antigravity'),codex:picker('codex')}
+  const current=()=>{
+    const source=report.sessions.find(s=>s.id===sid)?.source
+    return source&&pickers[source]
+  }
   function resetMessage(){
     selection++
     loading=readFailed=false
@@ -157,6 +160,7 @@ export function conversationView(report:Report,match:typeof matchConversation,
   async function readCurrent(){
     resetMessage()
     const token=selection,p=current()
+    if(!p){paint();return}
     const source=p.indexing?null:p.files.get(sid)
     loading=!!source
     paint()
@@ -178,7 +182,7 @@ export function conversationView(report:Report,match:typeof matchConversation,
   toggle.onchange=()=>{
     clear()
     if(toggle.checked&&demo){
-      current().example(demo())
+      current()?.example(demo())
       void readCurrent()
     }else paint()
   }
@@ -187,10 +191,16 @@ export function conversationView(report:Report,match:typeof matchConversation,
     const s=report.sessions.find(x=>x.id===sid),r=s?.turns[index]
     root.hidden=!r
     privateView.replaceChildren()
-    const p=current(),codex=p.key==='codex'
+    const p=current(),codex=p?.key==='codex'
     title.textContent=t('Conversation','对话定位')+' · '+sid+' · '+t('Request ','第 ')+(index+1)+t('',' 次模型请求')+' · #'+r?.step
     if(r?.systemStarted)title.textContent+=t(' · System start',' · 系统消息启动')
     control.textContent=t('Show original messages','显示对话原文')
+    toggle.hidden=!p
+    if(!p){
+      toggle.disabled=controls.hidden=true
+      control.textContent=t('DeepSeek Harness does not yet support viewing original messages in reports.','DeepSeek Harness 暂不支持在报告中查看原文')
+      return
+    }
     toggle.disabled=!demo&&location.protocol!=='file:'
     if(toggle.disabled)control.textContent=t('Open the local HTML file to view messages','请在本机打开 HTML 文件查看对话')
     controls.hidden=toggle.disabled||!!demo&&!toggle.checked
@@ -264,6 +274,7 @@ export function conversationView(report:Report,match:typeof matchConversation,
   }
   show.focusPicker=()=>{
     const p=current()
+    if(!p){control.tabIndex=-1;control.focus();return}
     const target=!demo&&!toggle.disabled&&!p.files.get(sid)?p.button:toggle
     target.focus()
   }

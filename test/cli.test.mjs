@@ -8,7 +8,8 @@ const cli=resolve('dist/cli.js')
 function setup(t){
  const cwd=mkdtempSync(join(tmpdir(),'autopsy-'))
  t.after(()=>rmSync(cwd,{recursive:true,force:true}))
- const run=(...args)=>spawnSync(process.execPath,[cli,...args],{cwd,encoding:'utf8',env:{...process.env,USERPROFILE:cwd,HOME:cwd}})
+ const env={...process.env,USERPROFILE:cwd,HOME:cwd,CODEX_HOME:join(cwd,'.codex'),DSH_HOME:join(cwd,'.dsh')}
+ const run=(...args)=>spawnSync(process.execPath,[cli,...args],{cwd,encoding:'utf8',env})
  const log=(name,rows)=>{
   const dir=join(cwd,name,'.system_generated','logs')
   mkdirSync(dir,{recursive:true})
@@ -104,10 +105,14 @@ test('CLI metadata, diagnostic contract and sanitized debug output',t=>{
  const pkg=JSON.parse(readFileSync(new URL('../package.json',import.meta.url),'utf8'))
  for(const arg of ['--version','-v'])assert.equal(run(arg).stdout.trim(),pkg.version)
  const help=run('--help').stdout
+ assert.match(help,/Default: auto/)
  for(const flag of ['source','path','days','session','demo','out','no-open','json','short-paths','help','version','debug'])
    assert.ok(help.includes('--'+flag))
+ assert.match(help,/codex\|dsh\|auto/)
+ assert.match(help,/~\/\.dsh\/sessions/)
+ assert.equal(run('--demo','--source','dsh','--json').status,1)
  const report=JSON.parse(run('--demo','--json').stdout)
- assert.deepEqual([report.schemaVersion,report.diagnosticsVersion],['1.2','0.3.0'])
+ assert.deepEqual([report.schemaVersion,report.diagnosticsVersion],['1.3','0.3.0'])
  const failure=run('--debug','--path',join(cwd,'SECRET-9876'),'--json')
  assert.equal(failure.status,1)
  assert.equal(failure.stdout,'')

@@ -1,4 +1,5 @@
-export type Source = 'antigravity'|'codex'
+export type Source = 'antigravity'|'codex'|'dsh'
+export const SOURCE_LABELS:Record<Source,string>={antigravity:'Antigravity',codex:'Codex',dsh:'DeepSeek Harness'}
 export type Category = 'media'|'read'|'write'|'command'|'web'|'other'
 export interface Call { category:Category; file?:string; start?:number; end?:number; offset?:number; whole?:boolean }
 export interface Result {

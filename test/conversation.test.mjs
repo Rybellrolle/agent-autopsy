@@ -6,7 +6,7 @@ const row=(step_index,type,content)=>({step_index,type,created_at:time,content,s
 const request=i=>row(i,'PLANNER_RESPONSE','private model response')
 const input=(i,msg)=>row(i,'USER_INPUT','<USER_REQUEST>\n'+msg+'\n</USER_REQUEST>\n<ADDITIONAL_METADATA>secret</ADDITIONAL_METADATA>')
 const rows=[input(0,'first'),request(1),row(2,'GENERIC','sensitive tool output'),input(3,'<img onerror=evil()>'),request(4),request(5)]
-const session={id:'S01',turns:[1,4,5].map(step=>({step,time,uncachedInput:8,cacheRead:9,status:'done'}))}
+const session={id:'S01',source:'antigravity',turns:[1,4,5].map(step=>({step,time,uncachedInput:8,cacheRead:9,status:'done'}))}
 const match=(data,sessions=[session])=>matchConversation(data.map(x=>typeof x==='string'?x:JSON.stringify(x)).join('\n'),sessions)
 test('maps prompts to the next and continuing requests, preserves event order without model or tool text',()=>{
  const c=match(rows)
@@ -19,6 +19,8 @@ test('maps prompts to the next and continuing requests, preserves event order wi
  assert.doesNotMatch(JSON.stringify(c),/secret|private model|sensitive tool/)
 })
 test('rejects ambiguous, mismatched, stale and duplicate records',()=>{
+ assert.equal(match(rows,[{...session,source:'dsh'}]),null)
+ assert.equal(match(rows,[session,{...session,id:'S02',source:'dsh'}]).id,'S01')
  assert.equal(match(rows,[session,{...session,id:'S02'}]),null)
  for(const change of [{input_tokens:9},{created_at:'2026-12-10T00:00:00Z'},{step_index:15},{status:'ERROR'}]){
   assert.equal(match(rows.map(x=>x.step_index===4?{...x,...change}:x)),null)

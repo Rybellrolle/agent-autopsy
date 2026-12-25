@@ -2,7 +2,7 @@
 
 **不用另一个 AI，帮你诊断你的 AI。**
 
-分析本机 Antigravity 和 Codex 会话，找出哪些请求消耗了更多 Token，生成一份可离线打开的单文件 HTML 报告。
+分析本机 Antigravity、Codex 和 DeepSeek Harness 会话，找出哪些请求消耗了更多 Token，生成一份可离线打开的单文件 HTML 报告。
 
 [English](README.md) · MIT · Node.js 20+ · 零运行时依赖 · 离线运行
 
@@ -23,10 +23,10 @@ npm ci
 npm run build
 ```
 
-**分析本机会话**，自动查找两个来源。
+**分析本机会话**，自动查找三个来源。
 
 ```sh
-node dist/cli.js --source auto
+node dist/cli.js
 ```
 
 默认在当前目录生成 `agent-autopsy-report.html` 并请求系统打开。没有本地日志也可以直接试用下面的演示命令。
@@ -74,9 +74,11 @@ node dist/cli.js --source auto --out "report-$(Get-Date -Format 'yyyyMMdd-HHmmss
 
 ### 多来源与筛选
 
-`--source auto` 查找 `~/.gemini/antigravity/brain` 和 `~/.codex/sessions`。设置了 `CODEX_HOME` 时，Codex 使用该目录下的 `sessions`。缺少一个来源时可在「说明与判断依据」查看告警。
+默认使用 `--source auto` 查找 `~/.gemini/antigravity/brain`、`~/.codex/sessions` 和 `~/.dsh/sessions`。设置了 `CODEX_HOME` 时，Codex 使用该目录下的 `sessions`。目录不存在、目录为空或筛选后无匹配会话时，自动跳过该平台。读取失败时可在「说明与判断依据」查看告警。所有平台都没有匹配会话时，命令会提示并退出。
 
-混合报告顶部的「全部 / Antigravity / Codex」筛选整页。「只看当前这条」仅缩小建议范围。
+运行 `agent-autopsy --source dsh --days 7 --no-open` 分析 DeepSeek Harness v4。设置 `DSH_HOME` 时使用其下的 `sessions`。Node 20 起可读取明文 JSONL。直读 `.jsonl.zstd` 需要 Node 内置 Zstandard 解压能力，缺少时目录扫描会跳过压缩文件并告警。可升级 Node，或用 `zstdcat session.v4.jsonl.zstd > fresh-session.jsonl` 解压到新的私有文件。DSH 暂不支持在报告中查看原文。
+
+混合报告顶部的「全部 / Antigravity / Codex / DSH」筛选整页。「只看当前这条」仅缩小建议范围。
 
 ### 按需查看对话原文
 
@@ -88,11 +90,11 @@ node dist/cli.js --source auto --out "report-$(Get-Date -Format 'yyyyMMdd-HHmmss
 
 | 参数 | 用途 |
 | --- | --- |
-| `--source` | 默认 `antigravity`，可选 `codex` 或 `auto`。 |
-| `--path <路径>` | 可指定 Codex 会话 JSONL、sessions 或日期目录，也可指定 transcript.jsonl、会话目录或 brain 根目录。拒绝或跳过链接路径。 |
-| `--session <ID>` | 按 Antigravity 会话目录名或 Codex 元数据中的会话 ID 精确筛选。 |
+| `--source` | 默认 `auto`，可选 `antigravity`、`codex` 或 `dsh`。 |
+| `--path <路径>` | 可指定 DSH 文件或目录、Codex 会话 JSONL、sessions 或日期目录，也可指定 transcript.jsonl、会话目录或 brain 根目录。拒绝或跳过链接路径。 |
+| `--session <ID>` | 按 Antigravity 会话目录名或 Codex、DSH 元数据中的会话 ID 精确筛选。 |
 | `--days <正整数>` | 按主日志最近 n × 24 小时的修改时间筛选，分析入选会话全文。 |
-| `--demo` | 只读内置虚构数据，不能与 `--path`、`--session`、`--days` 或 `--source codex` 同用。 |
+| `--demo` | 只读内置虚构数据，不能与 `--path`、`--session`、`--days`、`--source codex` 或 `--source dsh` 同用。 |
 | `--out <文件>` | 指定 HTML 保存位置，不覆盖已有文件。 |
 | `--no-open` | 关闭自动打开。 |
 | `--json [文件]` | 仅输出脱敏 JSON，省略文件时写入标准输出。与 --out 和 --short-paths 互斥。 |
